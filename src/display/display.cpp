@@ -10,6 +10,7 @@
 #include <math.h>
 #include <board_config.h>
 #include "display.h"
+#include "../config/nvs_config.h"   // for nm_ops_stats_get + mining_persistence_t (P3.5)
 
 #if USE_DISPLAY
 
@@ -1644,6 +1645,168 @@ static void drawStatsScreen(const display_data_t *data) {
     drawBottomStatusBar(data);
 }
 
+// Phase 3 P3.5 — Burn-in stats screen.
+//
+// Aggregates lifetime mining counters (from the legacy "sparkminer" NVS
+// namespace via nvs_stats_get()) with the new operational counters (from
+// "nm_stats" via nm_ops_stats_get()) and lays them out in a compact
+// landscape-friendly grid for pre-shipping verification.
+//
+// Reset gesture: long-press the BOOT button while this screen is showing.
+// onButtonLongPressStart() routes to a 5-second countdown that calls
+// nm_ops_stats_factory_reset() (instead of the usual full-device factory
+// reset). Releasing the button cancels.
+static void drawBurnInScreen(const display_data_t *data) {
+    s_tft.fillScreen(COLOR_BG);
+    const int w = s_tft.width();   // 320
+    const int h = s_tft.height();  // 240
+
+    constexpr uint16_t C_HDR_BG    = 0x10A4;
+    constexpr uint16_t C_RIM_GOLD  = 0xAD60;
+    constexpr uint16_t C_LABEL     = 0x8DD7;
+    constexpr uint16_t C_VALUE     = 0xFFFF;
+    constexpr uint16_t C_HIGHLIGHT = 0xFFE0;
+    constexpr uint16_t C_OK        = 0x07E0;
+    constexpr uint16_t C_WARN      = 0xFE00;
+
+    // Header
+    s_tft.fillRect(0, 0, w, 22, C_HDR_BG);
+    s_tft.drawFastHLine(0, 21, w, C_RIM_GOLD);
+    s_tft.setTextDatum(ML_DATUM);
+    s_tft.setTextColor(C_HIGHLIGHT, C_HDR_BG);
+    s_tft.drawString("BURN-IN STATS", 8, 11, 2);
+    s_tft.setTextDatum(MR_DATUM);
+    s_tft.setTextColor(C_LABEL, C_HDR_BG);
+    s_tft.drawString("NovaMiner v2.9.5", w - 8, 11, 1);
+
+    mining_persistence_t *lifetime = nvs_stats_get();
+    nm_ops_stats_t       *ops      = nm_ops_stats_get();
+
+    // Local session stats — folded into lifetime totals for display
+    extern volatile uint64_t s_core0Hashes;  // not used here; declared in miner.cpp
+    (void)s_core0Hashes;
+
+    // Layout constants
+    const int rowH    = 17;
+    const int labelX  = 8;
+    const int valueX  = 140;
+    int y = 28;
+
+    auto row = [&](const char *label, const char *value, uint16_t valColor) {
+        s_tft.setTextDatum(ML_DATUM);
+        s_tft.setTextColor(C_LABEL, COLOR_BG);
+        s_tft.drawString(label, labelX, y, 1);
+        s_tft.setTextColor(valColor, COLOR_BG);
+        s_tft.drawString(value, valueX, y, 1);
+        y += rowH;
+    };
+
+    char buf[48];
+
+    // Row: Lifetime uptime  ("3d 12h 45m" / "12h 45m" / "45m 12s")
+    {
+        uint32_t total = lifetime->totalUptimeSeconds + data->uptimeSeconds;
+        uint32_t d = total / 86400;
+        uint32_t hh = (total % 86400) / 3600;
+        uint32_t mm = (total % 3600) / 60;
+        uint32_t ss = total % 60;
+        if (d > 0)       snprintf(buf, sizeof(buf), "%lud %02luh %02lum",
+                                  (unsigned long)d, (unsigned long)hh, (unsigned long)mm);
+        else if (hh > 0) snprintf(buf, sizeof(buf), "%luh %02lum %02lus",
+                                  (unsigned long)hh, (unsigned long)mm, (unsigned long)ss);
+        else             snprintf(buf, sizeof(buf), "%lum %02lus",
+                                  (unsigned long)mm, (unsigned long)ss);
+        row("Lifetime Uptime:", buf, C_VALUE);
+    }
+
+    // Row: Reboots (and watchdog recoveries)
+    snprintf(buf, sizeof(buf), "%u  (wdt: %u)",
+             ops->totalReboots, ops->totalWatchdogRecoveries);
+    row("Total Reboots:", buf, ops->totalWatchdogRecoveries > 0 ? C_WARN : C_VALUE);
+
+    // Row: Total hashes with K/M/G/T suffix
+    {
+        double th = (double)(lifetime->lifetimeHashes + data->totalHashes);
+        if      (th >= 1e12) snprintf(buf, sizeof(buf), "%.3f T", th / 1e12);
+        else if (th >= 1e9)  snprintf(buf, sizeof(buf), "%.3f G", th / 1e9);
+        else if (th >= 1e6)  snprintf(buf, sizeof(buf), "%.2f M", th / 1e6);
+        else if (th >= 1e3)  snprintf(buf, sizeof(buf), "%.1f K", th / 1e3);
+        else                 snprintf(buf, sizeof(buf), "%.0f",   th);
+        row("Total Hashes:", buf, C_HIGHLIGHT);
+    }
+
+    // Row: Shares acc/rej and accept percentage
+    {
+        uint32_t acc = lifetime->lifetimeAccepted + data->sharesAccepted;
+        uint32_t rej = lifetime->lifetimeRejected + data->sharesRejected;
+        uint32_t tot = acc + rej;
+        float pct = tot > 0 ? (100.0f * acc / tot) : 100.0f;
+        snprintf(buf, sizeof(buf), "%lu acc / %lu rej (%.1f%%)",
+                 (unsigned long)acc, (unsigned long)rej, pct);
+        row("Total Shares:", buf, pct >= 95.0f ? C_OK :
+                                  (pct >= 80.0f ? C_WARN : COLOR_ERROR));
+    }
+
+    // Row: Best difficulty ever
+    {
+        double bd = lifetime->bestDifficultyEver;
+        if      (bd >= 1e9) snprintf(buf, sizeof(buf), "%.3f G", bd / 1e9);
+        else if (bd >= 1e6) snprintf(buf, sizeof(buf), "%.3f M", bd / 1e6);
+        else if (bd >= 1e3) snprintf(buf, sizeof(buf), "%.2f K", bd / 1e3);
+        else                snprintf(buf, sizeof(buf), "%.4f",   bd);
+        row("Best Difficulty:", buf, C_HIGHLIGHT);
+    }
+
+    // Row: Max temp seen, C and F
+    {
+        if (ops->maxTempCelsiusSeen > 0) {
+            int c = ops->maxTempCelsiusSeen;
+            int f = (int)(c * 1.8f + 32.0f);
+            snprintf(buf, sizeof(buf), "%dC / %dF", c, f);
+            uint16_t color = (c >= 70) ? COLOR_ERROR :
+                             (c >= 55) ? C_WARN : C_OK;
+            row("Max Temp Seen:", buf, color);
+        } else {
+            row("Max Temp Seen:", "(none recorded)", C_LABEL);
+        }
+    }
+
+    // Row: WiFi disconnects + Pool switches (two stats on one line)
+    snprintf(buf, sizeof(buf), "WiFi DC: %u   Pool SW: %u",
+             ops->totalWifiDisconnects, ops->totalPoolSwitches);
+    row("Connectivity:", buf, C_VALUE);
+
+    // Row: First boot (timestamp -> YYYY-MM-DD HH:MM if available)
+    {
+        if (ops->firstBootTimestamp != 0) {
+            time_t t = (time_t)ops->firstBootTimestamp;
+            struct tm tmInfo;
+            localtime_r(&t, &tmInfo);
+            snprintf(buf, sizeof(buf), "%04d-%02d-%02d %02d:%02d",
+                     tmInfo.tm_year + 1900, tmInfo.tm_mon + 1, tmInfo.tm_mday,
+                     tmInfo.tm_hour, tmInfo.tm_min);
+            row("First Boot:", buf, C_VALUE);
+        } else {
+            row("First Boot:", "(NTP not yet ready)", C_LABEL);
+        }
+    }
+
+    // Row: Last crash reason (or "none")
+    {
+        const char *reason = ops->lastCrashReason[0] ? ops->lastCrashReason : "none";
+        const bool benign = (reason == nullptr) || strcmp(reason, "none") == 0;
+        row("Last Crash:", reason, benign ? C_OK : C_WARN);
+    }
+
+    // Footer: hint about reset
+    s_tft.fillRect(0, h - 24, w, 24, 0x0841);
+    s_tft.drawFastHLine(0, h - 24, w, C_RIM_GOLD);
+    s_tft.setTextDatum(MC_DATUM);
+    s_tft.setTextColor(C_LABEL, 0x0841);
+    s_tft.drawString("Hold BOOT 5s to RESET STATS (single-click cycles screens)",
+                     w / 2, h - 12, 1);
+}
+
 static void drawClockScreen(const display_data_t *data) {
     int w = display_get_width();
     int h = display_get_height();
@@ -1961,6 +2124,15 @@ void display_update(const display_data_t *data) {
         case SCREEN_CLOCK:
             drawClockScreen(data);
             break;
+        case SCREEN_BURNIN:
+            // Phase 3 P3.5: only redraw on screen change or status change.
+            // The values shown change at most once per minute (ops-stats
+            // heartbeat), so repainting it every monitor tick would just
+            // waste cycles.
+            if (s_needsRedraw || statusChanged) {
+                drawBurnInScreen(data);
+            }
+            break;
         default:
             drawMiningScreen(data);
             break;
@@ -1988,7 +2160,9 @@ uint8_t display_get_screen() {
 }
 
 void display_next_screen() {
-    s_currentScreen = (s_currentScreen + 1) % 3;
+    // Phase 3 P3.5: cycle now includes SCREEN_BURNIN. Order is
+    //   Mining -> Stats -> Clock -> BurnIn -> Mining
+    s_currentScreen = (s_currentScreen + 1) % SCREEN_USER_COUNT;
     s_needsRedraw = true;
 }
 

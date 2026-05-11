@@ -103,6 +103,41 @@ void onButtonLongPressStart() {
         display_set_backlight_on();
         return;
     }
+
+    // Phase 3 P3.5: when the user holds BOOT while the burn-in screen is
+    // showing, we ONLY wipe the lifetime / ops stats (not WiFi / wallet /
+    // anything else). This is the pre-shipping "clear burn-in totals"
+    // gesture. Threshold is 5 s of continued hold to match the original
+    // user spec (vs 3 s for the factory reset countdown on other screens).
+    if (display_get_screen() == SCREEN_BURNIN) {
+        Serial.println("[RESET-STATS] Long press on burn-in screen — 5 s countdown");
+        for (int i = 5; i > 0; i--) {
+            display_show_reset_countdown(i);
+            delay(1000);
+            if (digitalRead(BUTTON_PIN) == HIGH) {
+                Serial.println("[RESET-STATS] Cancelled — button released");
+                display_redraw();
+                return;
+            }
+        }
+        Serial.println("[RESET-STATS] *** Stats wipe triggered ***");
+        // Wipe both stats namespaces. Config (WiFi / wallet / pool URLs)
+        // is intentionally left alone so the unit can be powered back up
+        // straight into mining for the next burn-in run.
+        nm_ops_stats_factory_reset();
+        Preferences prefs;
+        if (prefs.begin("sparkminer", false)) {
+            prefs.remove("stats");
+            prefs.end();
+            Serial.println("[RESET-STATS] sparkminer/stats removed");
+        }
+        display_show_reset_complete();
+        delay(800);
+        Serial.println("[RESET-STATS] Restarting to apply...");
+        ESP.restart();
+        return;  // not reached
+    }
+
     Serial.println("[RESET] Long press detected - starting countdown...");
 
     // Visual countdown on display
