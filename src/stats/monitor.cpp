@@ -16,7 +16,15 @@
 #include "../config/wifi_manager.h"
 
 // Update intervals
-#define DISPLAY_UPDATE_MS   1000    // 1 second
+// Phase 2 P2.3: display refresh stretched from 1 s -> 2 s.
+// At 1 Hz, drawing the Premium-Glass mining screen (gradient sweeps + sparkline
+// repaint) was costing ~5-15 ms per tick on Core 0, stolen from software-SHA
+// mining. Halving the rate gives that time back. The hashrate sparkline still
+// samples once per display_update (now every 2 s), so it shows 128 s of history
+// over its 64-slot buffer instead of 64 s — still feels live, just a slower
+// scroll. If the UI ever feels laggy after this, drop to 1500 ms; if a buyer
+// complains about scroll speed, drop to 1500 ms.
+#define DISPLAY_UPDATE_MS   2000    // 2 seconds (was 1000 in v2.9.x)
 #define STATS_UPDATE_MS     10000   // 10 seconds
 #define PERSIST_STATS_MS    3600000 // 1 hour - save to flash for persistence
 #define EARLY_SAVE_MS       300000  // 5 minutes - initial save interval before first hourly
