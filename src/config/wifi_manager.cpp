@@ -5,6 +5,7 @@
 
 #include <Arduino.h>
 #include <WiFiManager.h>
+#include <esp_wifi.h>            // esp_wifi_set_ps for WIFI_PS_NONE (Phase 2 P2.2)
 #include <board_config.h>
 #include "wifi_manager.h"
 #include "nvs_config.h"
@@ -493,7 +494,23 @@ void wifi_manager_blocking() {
         Serial.printf("[WIFI] IP: %s\n", WiFi.localIP().toString().c_str());
         strncpy(s_ipAddress, WiFi.localIP().toString().c_str(), sizeof(s_ipAddress));
 
-        WiFi.setSleep(false);  // Disable power save (prevents WPA rekey issues)
+        // Force WIFI_PS_NONE: no modem sleep at all. The Arduino helper
+        // WiFi.setSleep(false) maps to the same IDF call, but we issue it
+        // explicitly afterwards so the intent is unambiguous in code review
+        // and so any future Arduino-core version that changes the helper's
+        // semantics still ends up at PS_NONE.  Modem-sleep was stealing
+        // ~3-8 KH/s during the WiFi DTIM window — Phase 2 P2.2 baseline gain.
+        //
+        // Watch for: WPA-rekey instability with some routers.  If observed
+        // (disconnect within 10 min of mining start), roll back to
+        // WIFI_PS_MIN_MODEM per the Priority 2 rollback rule.
+        WiFi.setSleep(false);
+        esp_err_t ps_rc = esp_wifi_set_ps(WIFI_PS_NONE);
+        if (ps_rc != ESP_OK) {
+            Serial.printf("[WIFI] esp_wifi_set_ps(NONE) failed: 0x%x\n", ps_rc);
+        } else {
+            Serial.println("[WIFI] Power save forced OFF (PS_NONE) for mining");
+        }
 
         // Save WiFi credentials to our config
         strncpy(config->ssid, WiFi.SSID().c_str(), MAX_SSID_LENGTH);
