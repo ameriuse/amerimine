@@ -12,6 +12,7 @@
 #include <WiFi.h>
 #include <esp_task_wdt.h>
 #include <esp_pm.h>
+#include <esp_bt.h>            // Bluetooth controller disable (Phase 2 P2.1)
 #include <Preferences.h>
 #include <OneButton.h>
 #include <soc/soc_caps.h>  // For SOC_CPU_CORES_NUM
@@ -411,9 +412,27 @@ void setup() {
     }
     Serial.flush();
     
-    // Debug output  
+    // Debug output
     Serial.println();
     Serial.println("[BOOT] Starting...");
+
+    // Disable Bluetooth at boot. NovaMiner does not use BT-classic or BLE
+    // anywhere, so the BT controller is pure overhead: it co-shares the 2.4 GHz
+    // radio with WiFi and holds ~30 KB of RAM. Calling btStop()+deinit before
+    // anything else releases both. Expected hashrate gain: ~3-8 KH/s, mostly
+    // from eliminated radio contention during share submission.
+    //
+    // We cannot compile out CONFIG_BT_ENABLED — Arduino-ESP32 ships libbt
+    // pre-built, so runtime disable is the most we can do without a custom
+    // IDF rebuild. This is the same approach NerdMiner/Bitaxe upstream uses.
+    btStop();
+    if (esp_bt_controller_disable() == ESP_OK) {
+        esp_bt_controller_deinit();
+        esp_bt_mem_release(ESP_BT_MODE_BTDM);
+        Serial.println("[INIT] BT controller disabled and memory released");
+    } else {
+        Serial.println("[INIT] BT controller already off");
+    }
 
     // Check for factory reset (hold BOOT button for 5 seconds)
     checkFactoryReset();
