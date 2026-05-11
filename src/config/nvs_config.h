@@ -54,6 +54,12 @@ typedef struct {
     char statsProxyUrl[128];    // HTTP proxy for stats APIs (supports auth)
     bool enableHttpsStats;      // Manual override for direct HTTPS (default: false)
 
+    // Phase 3 P3.3: Pool failover toggle (default true).
+    // When false, stratum will keep retrying the primary forever instead of
+    // falling back to the secondary. A buyer who insists on a specific pool
+    // (e.g., a custom proxy with stats endpoint) can set this off.
+    bool usePoolFailover;
+
     // Checksum for validation
     uint32_t checksum;
 } miner_config_t;

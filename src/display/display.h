@@ -198,6 +198,17 @@ void display_show_wifi_warning(int consecutiveFails);
 void display_hide_wifi_warning();
 
 /**
+ * Show a 5-second pool-switch notification overlay (Phase 3 P3.3).
+ * Called from the stratum task when failover happens (in either
+ * direction). Non-blocking: returns immediately; the overlay clears
+ * itself on the next display update after 5 s.
+ * @param fromUrl  URL we were connected to (just left)
+ * @param toUrl    URL we just connected to
+ */
+void display_show_pool_switch_notification(const char *fromUrl,
+                                           const char *toUrl);
+
+/**
  * Turn off display backlight (screen timeout)
  */
 void display_set_backlight_off();
@@ -241,6 +252,7 @@ void display_show_reset_complete();
 void display_show_battery_warning(float v_bat);
 void display_show_wifi_warning(int consecutiveFails);
 void display_hide_wifi_warning();
+void display_show_pool_switch_notification(const char *fromUrl, const char *toUrl);
 void display_set_backlight_off();
 void display_set_backlight_on();
 bool display_is_backlight_off();

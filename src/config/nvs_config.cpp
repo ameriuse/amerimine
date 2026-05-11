@@ -586,6 +586,10 @@ void nvs_config_reset(miner_config_t *config) {
     config->statsProxyUrl[0] = '\0';  // No proxy by default
     config->enableHttpsStats = false; // Direct HTTPS disabled (causes WDT crashes)
 
+    // Phase 3 P3.3 — Pool failover defaults to ON. Buyer can disable from
+    // the captive portal if they want primary-only retries.
+    config->usePoolFailover = true;
+
     config->checksum = 0;  // Will be calculated on save
 }
 

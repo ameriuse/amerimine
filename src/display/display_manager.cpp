@@ -139,6 +139,10 @@ void display_show_wifi_warning(int consecutiveFails) {
 void display_hide_wifi_warning() {
     Serial.println("[WIFI-WDT] WiFi restored");
 }
+void display_show_pool_switch_notification(const char *fromUrl, const char *toUrl) {
+    Serial.printf("[POOL] Switched %s -> %s\n",
+                  fromUrl ? fromUrl : "?", toUrl ? toUrl : "?");
+}
 
 void display_set_backlight_off() {}
 void display_set_backlight_on() {}
@@ -197,6 +201,10 @@ void display_show_wifi_warning(int consecutiveFails) {
 }
 void display_hide_wifi_warning() {
     Serial.println("[WIFI-WDT] WiFi restored");
+}
+void display_show_pool_switch_notification(const char *fromUrl, const char *toUrl) {
+    Serial.printf("[POOL] Switched %s -> %s\n",
+                  fromUrl ? fromUrl : "?", toUrl ? toUrl : "?");
 }
 
 void display_set_backlight_off() {}

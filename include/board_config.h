@@ -438,12 +438,18 @@
 #define DEFAULT_POOL_PORT   21496
 #define DEFAULT_POOL_PASS   "x"
 
-#define BACKUP_POOL_URL     "pool.nerdminers.org"
+// Phase 3 P3.3 — Pool failover defaults.
+// Primary: public-pool.io:21496  (DEFAULT_POOL_URL above)
+// Secondary: solo.ckpool.org:3333  (this block)
+// Both are well-known fee-free Bitcoin solo pools so a buyer with the
+// stock config still mines somewhere even if one provider is down.
+#define BACKUP_POOL_URL     "solo.ckpool.org"
 #define BACKUP_POOL_PORT    3333
 
-#define POOL_TIMEOUT_MS     60000   // 60s inactivity
-#define POOL_KEEPALIVE_MS   30000   // 30s keepalive
-#define POOL_FAILOVER_MS    30000   // 30s before failover
+#define POOL_TIMEOUT_MS         60000   // 60s no-message disconnect threshold (was 700s)
+#define POOL_KEEPALIVE_MS       30000   // 30s keepalive cadence
+#define POOL_FAILOVER_MS        30000   // 30s of reconnect failures before trying backup
+#define POOL_RETRY_PRIMARY_MS   30000   // 30s after going to backup, retry primary (was 120s)
 
 // ============================================================
 // String Limits

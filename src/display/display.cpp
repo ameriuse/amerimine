@@ -108,6 +108,13 @@ static bool s_needsRedraw = true;
 static bool s_backlightOff = false;
 static display_data_t s_lastData;
 
+// Phase 3 P3.3: pool-switch notification overlay state. While
+// s_poolSwitchOverlayUntilMs is non-zero AND > millis(), the modal pause
+// stays engaged and the notification screen remains visible. The
+// expiry check is done at the very top of display_update() *before* the
+// modal-pause early-return, so the overlay can self-clear.
+static volatile uint32_t s_poolSwitchOverlayUntilMs = 0;
+
 // Hashrate history ring buffer for the live sparkline inside the hero card.
 // Sampled once per display_update tick (~1s), so 64 samples = ~64s of history.
 #define HR_HISTORY_LEN 64
@@ -1904,6 +1911,17 @@ void display_update(const display_data_t *data) {
     // Skip rendering when backlight is off (save CPU)
     if (s_backlightOff) return;
 
+    // Phase 3 P3.3: expire pool-switch overlay BEFORE the modal-pause early
+    // return, otherwise the overlay would never clear (modalPaused is true
+    // while the overlay is up, so we'd skip the rest of update — including
+    // this expiry check).
+    if (s_poolSwitchOverlayUntilMs != 0 &&
+        (int32_t)(millis() - s_poolSwitchOverlayUntilMs) >= 0) {
+        s_poolSwitchOverlayUntilMs = 0;
+        s_modalPaused = false;
+        s_needsRedraw = true;   // force the mining screen to repaint clean
+    }
+
     // Skip while a modal (settings menu / on-device setup) owns the display
     if (s_modalPaused) return;
 
@@ -2035,6 +2053,40 @@ void display_show_reset_complete() {
     s_tft.setTextSize(2);
     s_tft.setCursor(w/2 - 65, h/2 - 10);
     s_tft.print("Resetting...");
+}
+
+void display_show_pool_switch_notification(const char *fromUrl,
+                                           const char *toUrl) {
+    if (!fromUrl) fromUrl = "?";
+    if (!toUrl)   toUrl   = "?";
+
+    display_set_modal_pause(true);
+    s_tft.setRotation(1);
+    s_tft.fillScreen(COLOR_BG);
+    const int w = s_tft.width();
+
+    s_tft.fillRect(0, 0, w, 30, COLOR_WARNING);
+    s_tft.setTextDatum(MC_DATUM);
+    s_tft.setTextColor(COLOR_BG, COLOR_WARNING);
+    s_tft.drawString("POOL SWITCHED", w / 2, 14, 4);
+
+    s_tft.setTextColor(COLOR_FG, COLOR_BG);
+    s_tft.drawString("Failover triggered", w / 2, 50, 2);
+
+    s_tft.setTextColor(COLOR_DIM, COLOR_BG);
+    s_tft.drawString("From:", w / 2, 84, 1);
+    s_tft.setTextColor(COLOR_FG, COLOR_BG);
+    s_tft.drawString(fromUrl, w / 2, 102, 2);
+
+    s_tft.setTextColor(COLOR_DIM, COLOR_BG);
+    s_tft.drawString("To:", w / 2, 134, 1);
+    s_tft.setTextColor(COLOR_SUCCESS, COLOR_BG);
+    s_tft.drawString(toUrl, w / 2, 152, 2);
+
+    s_tft.setTextColor(COLOR_DIM, COLOR_BG);
+    s_tft.drawString("Mining will resume in seconds.", w / 2, 200, 1);
+
+    s_poolSwitchOverlayUntilMs = millis() + 5000;
 }
 
 // Phase 3 P3.2: full-screen "WiFi Lost" notice. Uses the existing modal-pause
