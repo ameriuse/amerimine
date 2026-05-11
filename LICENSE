@@ -1,3 +1,35 @@
+NovaMiner — Open Source Bitcoin Solo Miner Firmware for ESP32
+================================================================
+
+Copyright (C) 2026 Ameriuse <https://github.com/ameriuse/novaminer>
+    (TODO: replace placeholder URL with real repo before first sale)
+Copyright (C) 2025-2026 Sneeze <https://github.com/SneezeGUI/SparkMiner>
+Copyright (C) 2023-2024 Justin Williams (BitsyMiner)
+Copyright (C) 2023 Bitmaker <https://github.com/BitMaker-hub/NerdMiner_v2>
+Copyright (C) 2022 Valerio Vaccaro (HAN Miner)
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+Third-party libraries bundled at compile time and their respective
+licenses are listed in NOTICES.md (full markdown) and LEGAL_NOTICES.txt
+(plain text, suitable for printing and shipping with each device per
+GPL-3.0 §6).
+
+================================================================
+Full GNU General Public License v3.0 text follows below:
+================================================================
+
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 

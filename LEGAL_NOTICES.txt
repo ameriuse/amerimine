@@ -1,0 +1,205 @@
+================================================================================
+                          NovaMiner - Legal Notices
+                  Open Source Firmware License & Attribution
+                            Document Date: 2026-05-10
+================================================================================
+
+This printed notice accompanies a device pre-flashed with NovaMiner open-
+source firmware. It is provided to satisfy the source-code-distribution and
+attribution requirements of the GNU General Public License v3.0 (GPL-3.0)
+and the licenses of bundled third-party libraries.
+
+Keep this document with your device documentation. You may need it if you
+wish to inspect, modify, or rebuild the firmware running on your hardware.
+
+
+--------------------------------------------------------------------------------
+1. WHAT YOU PURCHASED
+--------------------------------------------------------------------------------
+
+You purchased a hardware device (an ESP32-based development board with a
+display, packaged as a Bitcoin solo-miner toy) pre-flashed with NovaMiner
+firmware version 2.9.5 or later.
+
+The HARDWARE was purchased from the seller named on your order receipt.
+Hardware warranty, returns, and customer support are the seller's
+responsibility and are NOT covered by this firmware license.
+
+The FIRMWARE is open-source software, provided to you free of charge,
+distributed under the terms of GPL-3.0. You have the right to inspect,
+modify, redistribute, and reflash this firmware. See sections 5 and 7
+below for details.
+
+
+--------------------------------------------------------------------------------
+2. COPYRIGHT HOLDERS
+--------------------------------------------------------------------------------
+
+NovaMiner is a derivative work. The complete copyright chain is:
+
+    Copyright (C) 2026       Ameriuse           - NovaMiner fork
+    Copyright (C) 2025-2026  Sneeze             - SparkMiner base
+    Copyright (C) 2023-2024  Justin Williams    - BitsyMiner SHA core
+    Copyright (C) 2023       Bitmaker           - NerdMiner_v2
+    Copyright (C) 2022       Valerio Vaccaro    - HAN Miner
+
+The combined work is licensed under GPL-3.0. The full text of this license
+is included on the device flash and at https://www.gnu.org/licenses/gpl-3.0
+
+
+--------------------------------------------------------------------------------
+3. THIRD-PARTY LIBRARIES INCLUDED IN THE FIRMWARE
+--------------------------------------------------------------------------------
+
+The following open-source libraries are compiled into the firmware. All
+license terms are GPL-3.0 compatible. Their copyright holders and license
+types are acknowledged here.
+
+    ArduinoJson 6.21.5           Benoit Blanchon              MIT
+    WiFiManager 2.0.17           tzapu                        MIT
+    OneButton 2.5.0              Matthias Hertel              BSD-3-Clause
+    NTPClient 3.2.1              Fabrice Weinberg / Arduino   MIT
+    TFT_eSPI 2.5.43+             Bodmer / Adafruit (origin)   FreeBSD / MIT
+    OpenFontRender 1.2           takkaO / FreeType Project    FTL (BSD-style)
+    XPT2046_Touchscreen 1.4      Paul Stoffregen              MIT
+    QRCode 0.0.1                 Richard Moore                MIT
+    Arduino-ESP32 (framework)    Espressif Systems            LGPL-2.1+
+    ESP-IDF (platform)           Espressif Systems            Apache-2.0
+    FreeRTOS (via ESP-IDF)       Amazon Web Services          MIT
+
+FreeType Credit (required by FTL license):
+    Portions of this software are copyright (C) The FreeType Project
+    (www.freetype.org). All rights reserved.
+
+
+--------------------------------------------------------------------------------
+4. TRADEMARKS
+--------------------------------------------------------------------------------
+
+"Bitcoin" is an open-source software project and public protocol.
+"ESP32" and "ESP-IDF" are trademarks of Espressif Systems (Shanghai) Co.,Ltd.
+"Arduino" is a trademark of Arduino S.A.
+
+NovaMiner is NOT affiliated with or endorsed by Espressif, Arduino, or any
+mining-pool operator whose default address may be configured in this
+firmware.
+
+
+--------------------------------------------------------------------------------
+5. HOW TO OBTAIN THE COMPLETE SOURCE CODE  (GPL-3.0 Section 6)
+--------------------------------------------------------------------------------
+
+You are entitled to the complete, machine-readable source code of the
+firmware running on your device. You may obtain it by either of these two
+methods:
+
+  Method A - Online (preferred):
+    https://github.com/ameriuse/novaminer
+    [TODO: replace placeholder URL before first sale]
+
+  Method B - Written request:
+    Send a written request, including your order number and a postal
+    address, to:
+
+        support@novaminer.example
+        [TODO: replace placeholder email before first sale]
+
+    The maintainer will deliver the source code on a physical medium (USB
+    stick or download link), at no charge other than the cost of physical
+    distribution, within thirty (30) days.
+
+This offer remains valid for at least THREE (3) YEARS from the date
+printed on your order receipt, per GPL-3.0 Section 6(b).
+
+
+--------------------------------------------------------------------------------
+6. YOUR RIGHTS UNDER GPL-3.0
+--------------------------------------------------------------------------------
+
+You have the right to:
+
+  a) Run the firmware for any purpose, including commercial uses.
+
+  b) Inspect the source code (via the URL or address above).
+
+  c) Modify the firmware to suit your needs.
+
+  d) Redistribute copies of the original or modified firmware, provided
+     you also pass on these same rights (i.e., redistribute under GPL-3.0)
+     and provide source code to those you distribute to.
+
+  e) Re-flash your device with your own modified firmware (see Section 7).
+
+You do NOT have the right to:
+
+  - Re-license the firmware under different terms.
+  - Sell the firmware as proprietary software.
+  - Remove or alter these copyright and license notices.
+
+
+--------------------------------------------------------------------------------
+7. HOW TO RE-FLASH YOUR DEVICE  (Anti-Tivoization Compliance)
+--------------------------------------------------------------------------------
+
+This device has NO firmware signing, NO bootloader lock, and NO restriction
+on what code you may run. To replace the factory firmware:
+
+  Step 1: Build or download a custom firmware image.
+          See the project repository (Section 5, Method A) for build
+          instructions using PlatformIO.
+
+  Step 2: Connect the device to your computer via USB.
+
+  Step 3: Use the esptool.py utility (https://github.com/espressif/esptool):
+
+          pip install esptool
+          esptool.py --chip esp32 --port <YOUR_PORT> --baud 921600 \
+                     write_flash 0x0 <yourfirmware>.bin
+
+          On Linux/Mac, <YOUR_PORT> is typically /dev/ttyUSB0
+          On Windows,   <YOUR_PORT> is typically COM3 or similar.
+
+Your changes will not void any rights guaranteed by GPL-3.0. The hardware
+seller may, however, choose not to honor a hardware warranty if you have
+re-flashed the firmware - check your seller's policy.
+
+
+--------------------------------------------------------------------------------
+8. DISCLAIMER OF WARRANTY
+--------------------------------------------------------------------------------
+
+NovaMiner firmware is provided "AS IS" without warranty of any kind,
+express or implied. Sellers of pre-flashed devices are responsible for
+their own warranty and return policies, which are SEPARATE from this
+firmware license.
+
+Bitcoin mining via NovaMiner is a LOTTERY-BASED EDUCATIONAL ACTIVITY.
+No expectation of profit or block discovery is implied or guaranteed.
+
+You should be aware that this device is NOT economically viable for
+profitable Bitcoin mining. The cost of electricity over its operational
+lifetime will almost certainly exceed any mining rewards earned.
+
+This device is designed for educational, hobbyist, and collectible
+purposes only.
+
+
+--------------------------------------------------------------------------------
+9. CONTACT
+--------------------------------------------------------------------------------
+
+For source code requests, license questions, or compliance issues:
+
+    support@novaminer.example
+    [TODO: replace placeholder email before first sale]
+
+For hardware support, returns, or refunds, contact the SELLER from whom
+you purchased the device. The firmware author is not involved in hardware
+fulfilment.
+
+
+================================================================================
+                  End of NovaMiner Legal Notices document
+            This document is itself licensed under CC0 (public domain)
+        so it may be reproduced and shipped with derivative hardware.
+================================================================================
