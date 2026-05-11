@@ -153,4 +153,64 @@ void nvs_stats_update(uint64_t currentHashes, uint32_t currentShares,
                       uint32_t currentBlocks, uint32_t sessionSeconds,
                       double bestDiff);
 
+// ============================================================
+// NovaMiner Operational Stats (Phase 3 P3.4)
+// ============================================================
+// Stored in a SEPARATE NVS namespace ("novaminer_stats") from the legacy
+// mining_persistence_t (which lives in "sparkminer" and stores hash/share/
+// uptime/best-diff counters). This struct only holds fields the legacy
+// store does NOT have — reboots / watchdog recoveries / WiFi disconnects /
+// pool switches / max temperature / first-boot timestamp / crash reason.
+//
+// Burn-in screen aggregates both namespaces; do not duplicate the legacy
+// fields here.
+
+#define NM_OPS_STATS_MAGIC 0x4E4D5354  // "NMST"
+#define NM_OPS_CRASH_REASON_LEN 32
+
+typedef struct __attribute__((packed)) {
+    uint16_t totalReboots;              // Counts every boot (sessionCount mirror — handy here too)
+    uint16_t totalWatchdogRecoveries;   // ESP.restart() from mining-task hang
+    uint16_t totalWifiDisconnects;      // STA_DISCONNECTED events seen
+    uint16_t totalPoolSwitches;         // Failover primary->secondary or back
+    uint8_t  maxTempCelsiusSeen;        // High-water mark for chip temperature
+    uint8_t  _pad[3];                   // align next field to 4 bytes
+    uint32_t firstBootTimestamp;        // Unix epoch of very first boot (0 if NTP wasn't ready yet)
+    char     lastCrashReason[NM_OPS_CRASH_REASON_LEN];
+    uint32_t magic;
+    uint32_t checksum;
+} nm_ops_stats_t;
+
+/** Initialize operational-stats subsystem. Loads from NVS (or zeros). */
+void nm_ops_stats_init();
+
+/** Get pointer to cached operational stats (always valid after init). */
+nm_ops_stats_t* nm_ops_stats_get();
+
+/** Force a save to NVS now. Returns true on success. */
+bool nm_ops_stats_save();
+
+/** Returns true and clears the flag if the cached struct has changed since
+ *  the last successful save. Used by the periodic-save tick. */
+bool nm_ops_stats_take_dirty();
+
+/** Increment counter helpers. Each marks the cache as dirty. */
+void nm_ops_stats_inc_reboots();
+void nm_ops_stats_inc_watchdog_recoveries();
+void nm_ops_stats_inc_wifi_disconnects();
+void nm_ops_stats_inc_pool_switches();
+
+/** Update the chip-temperature high-water mark. */
+void nm_ops_stats_update_max_temp(uint8_t tempC);
+
+/** Set the last-crash-reason string (truncated to NM_OPS_CRASH_REASON_LEN-1). */
+void nm_ops_stats_set_crash_reason(const char *reason);
+
+/** Set first_boot_timestamp ONLY if it is still zero. */
+void nm_ops_stats_set_first_boot_timestamp_if_unset(uint32_t epoch);
+
+/** Wipe the entire ops-stats namespace. Used by the burn-in "Reset Stats"
+ *  button before shipping a unit to its buyer. */
+void nm_ops_stats_factory_reset();
+
 #endif // NVS_CONFIG_H

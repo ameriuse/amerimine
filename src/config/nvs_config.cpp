@@ -766,3 +766,173 @@ void nvs_stats_update(uint64_t currentHashes, uint32_t currentShares,
     // Save to NVS
     nvs_stats_save(stats);
 }
+
+// ============================================================
+// Operational stats (Phase 3 P3.4)
+// Separate namespace from the legacy "sparkminer" stats. Holds fields the
+// legacy persistence struct doesn't have: watchdog recoveries, WiFi
+// disconnects, pool switches, max temp, crash reason, first-boot epoch.
+// ============================================================
+
+// NVS namespace string is constrained to 15 chars + NUL by ESP-IDF.
+// User-spec name was "novaminer_stats" (15 chars, max length) — we use the
+// shorter "nm_stats" for safety across ESP-IDF versions.
+#define NM_OPS_NAMESPACE  "nm_stats"
+#define NM_OPS_KEY        "ops"
+
+static nm_ops_stats_t s_opsStats = {0};
+static bool           s_opsStatsInitialized = false;
+static bool           s_opsStatsDirty       = false;
+
+static uint32_t calculateOpsStatsChecksum(const nm_ops_stats_t *s) {
+    const uint8_t *data = (const uint8_t *)s;
+    uint32_t sum = NM_OPS_STATS_MAGIC;
+    const size_t len = sizeof(nm_ops_stats_t) - sizeof(uint32_t);
+    for (size_t i = 0; i < len; i++) sum = sum * 31 + data[i];
+    return sum;
+}
+
+static bool nm_ops_stats_load_internal(nm_ops_stats_t *out) {
+    if (!s_prefs.begin(NM_OPS_NAMESPACE, /*readOnly=*/true)) {
+        return false;
+    }
+    const size_t len = s_prefs.getBytesLength(NM_OPS_KEY);
+    if (len != sizeof(nm_ops_stats_t)) {
+        s_prefs.end();
+        return false;
+    }
+    const size_t read = s_prefs.getBytes(NM_OPS_KEY, out, sizeof(nm_ops_stats_t));
+    s_prefs.end();
+    if (read != sizeof(nm_ops_stats_t)) return false;
+    if (out->magic != NM_OPS_STATS_MAGIC) {
+        Serial.println("[NM-OPS] Magic mismatch — discarding stored stats");
+        return false;
+    }
+    const uint32_t expected = calculateOpsStatsChecksum(out);
+    if (out->checksum != expected) {
+        Serial.printf("[NM-OPS] Checksum mismatch (got 0x%08X want 0x%08X)\n",
+                      out->checksum, expected);
+        return false;
+    }
+    return true;
+}
+
+void nm_ops_stats_init() {
+    if (s_opsStatsInitialized) return;
+    if (!nm_ops_stats_load_internal(&s_opsStats)) {
+        memset(&s_opsStats, 0, sizeof(s_opsStats));
+        Serial.println("[NM-OPS] Fresh ops stats (first boot or corrupted)");
+    } else {
+        Serial.printf("[NM-OPS] Loaded ops stats: %u reboots, %u wdt, "
+                      "%u wifi_dc, %u pool_sw, max_temp=%uC\n",
+                      s_opsStats.totalReboots,
+                      s_opsStats.totalWatchdogRecoveries,
+                      s_opsStats.totalWifiDisconnects,
+                      s_opsStats.totalPoolSwitches,
+                      s_opsStats.maxTempCelsiusSeen);
+    }
+    s_opsStatsInitialized = true;
+}
+
+nm_ops_stats_t* nm_ops_stats_get() {
+    if (!s_opsStatsInitialized) nm_ops_stats_init();
+    return &s_opsStats;
+}
+
+bool nm_ops_stats_save() {
+    if (!s_opsStatsInitialized) return false;
+
+    nm_ops_stats_t copy;
+    memset(&copy, 0, sizeof(copy));
+    copy.totalReboots             = s_opsStats.totalReboots;
+    copy.totalWatchdogRecoveries  = s_opsStats.totalWatchdogRecoveries;
+    copy.totalWifiDisconnects     = s_opsStats.totalWifiDisconnects;
+    copy.totalPoolSwitches        = s_opsStats.totalPoolSwitches;
+    copy.maxTempCelsiusSeen       = s_opsStats.maxTempCelsiusSeen;
+    copy.firstBootTimestamp       = s_opsStats.firstBootTimestamp;
+    strncpy(copy.lastCrashReason, s_opsStats.lastCrashReason,
+            NM_OPS_CRASH_REASON_LEN - 1);
+    copy.lastCrashReason[NM_OPS_CRASH_REASON_LEN - 1] = '\0';
+    copy.magic    = NM_OPS_STATS_MAGIC;
+    copy.checksum = calculateOpsStatsChecksum(&copy);
+
+    if (!s_prefs.begin(NM_OPS_NAMESPACE, /*readOnly=*/false)) {
+        Serial.println("[NM-OPS] Failed to open namespace for write");
+        return false;
+    }
+    const size_t written = s_prefs.putBytes(NM_OPS_KEY, &copy, sizeof(copy));
+    s_prefs.end();
+    if (written != sizeof(copy)) {
+        Serial.println("[NM-OPS] Short write");
+        return false;
+    }
+    s_opsStatsDirty = false;
+    return true;
+}
+
+bool nm_ops_stats_take_dirty() {
+    if (!s_opsStatsDirty) return false;
+    s_opsStatsDirty = false;
+    return true;
+}
+
+static inline void markDirty() { s_opsStatsDirty = true; }
+
+void nm_ops_stats_inc_reboots() {
+    nm_ops_stats_get();
+    s_opsStats.totalReboots++;
+    markDirty();
+}
+void nm_ops_stats_inc_watchdog_recoveries() {
+    nm_ops_stats_get();
+    s_opsStats.totalWatchdogRecoveries++;
+    markDirty();
+}
+void nm_ops_stats_inc_wifi_disconnects() {
+    nm_ops_stats_get();
+    s_opsStats.totalWifiDisconnects++;
+    markDirty();
+}
+void nm_ops_stats_inc_pool_switches() {
+    nm_ops_stats_get();
+    s_opsStats.totalPoolSwitches++;
+    markDirty();
+}
+void nm_ops_stats_update_max_temp(uint8_t tempC) {
+    nm_ops_stats_get();
+    if (tempC > s_opsStats.maxTempCelsiusSeen) {
+        s_opsStats.maxTempCelsiusSeen = tempC;
+        markDirty();
+    }
+}
+void nm_ops_stats_set_crash_reason(const char *reason) {
+    nm_ops_stats_get();
+    if (!reason) reason = "";
+    if (strncmp(s_opsStats.lastCrashReason, reason, NM_OPS_CRASH_REASON_LEN) == 0) {
+        return;  // no-op
+    }
+    strncpy(s_opsStats.lastCrashReason, reason, NM_OPS_CRASH_REASON_LEN - 1);
+    s_opsStats.lastCrashReason[NM_OPS_CRASH_REASON_LEN - 1] = '\0';
+    markDirty();
+}
+void nm_ops_stats_set_first_boot_timestamp_if_unset(uint32_t epoch) {
+    nm_ops_stats_get();
+    if (s_opsStats.firstBootTimestamp == 0 && epoch > 1700000000) {
+        s_opsStats.firstBootTimestamp = epoch;
+        markDirty();
+    }
+}
+
+void nm_ops_stats_factory_reset() {
+    memset(&s_opsStats, 0, sizeof(s_opsStats));
+    s_opsStatsInitialized = true;
+    s_opsStatsDirty = true;
+    // Persist the cleared state immediately so a power-cycle right after the
+    // reset gesture does not bring stats back from the previous save.
+    nm_ops_stats_save();
+    if (s_prefs.begin(NM_OPS_NAMESPACE, /*readOnly=*/false)) {
+        s_prefs.clear();
+        s_prefs.end();
+    }
+    Serial.println("[NM-OPS] Factory reset — ops stats wiped");
+}

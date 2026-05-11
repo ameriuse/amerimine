@@ -5,6 +5,7 @@
 
 #include <Arduino.h>
 #include <WiFi.h>
+#include <time.h>             // time() for NTP-anchored first-boot timestamp (P3.4)
 #include <board_config.h>
 #include "monitor.h"
 #include "live_stats.h"
@@ -29,11 +30,16 @@
 #define PERSIST_STATS_MS    3600000 // 1 hour - save to flash for persistence
 #define EARLY_SAVE_MS       300000  // 5 minutes - initial save interval before first hourly
 #define LED_UPDATE_MS       50      // 50ms for smooth LED animations
+// Phase 3 P3.4: ops-stats are saved on a 60 s heartbeat *only* if a counter
+// has actually changed since the last save. Idle periods don't write at all,
+// so flash wear is bounded by event rate not wall-clock time.
+#define OPS_STATS_SAVE_MS   60000   // 60 seconds
 
 static bool s_initialized = false;
 static uint32_t s_lastDisplayUpdate = 0;
 static uint32_t s_lastStatsUpdate = 0;
 static uint32_t s_lastPersistSave = 0;
+static uint32_t s_lastOpsStatsSave = 0;   // Phase 3 P3.4
 static uint32_t s_lastLedUpdate = 0;
 static uint32_t s_startTime = 0;
 static uint32_t s_lastActivityTime = 0;  // Screen timeout tracking
@@ -400,6 +406,23 @@ void monitor_task(void *param) {
 
             Serial.printf("[MONITOR] Stats saved to NVS (%s)\n", saveReason);
             s_lastPersistSave = now;
+        }
+
+        // Phase 3 P3.4: ops-stats heartbeat. Every 60 s we check if any
+        // counter or high-water-mark was modified since the last save and
+        // flush only when there's something new. Idle periods don't touch
+        // flash at all.
+        if (now - s_lastOpsStatsSave >= OPS_STATS_SAVE_MS) {
+            s_lastOpsStatsSave = now;
+            if (nm_ops_stats_take_dirty()) {
+                nm_ops_stats_save();
+            }
+            // Late-bound first-boot timestamp: NTP usually isn't ready at
+            // boot, so we keep trying every 60 s until it sticks.
+            time_t nowEpoch = time(nullptr);
+            if (nowEpoch > 1700000000) {
+                nm_ops_stats_set_first_boot_timestamp_if_unset((uint32_t)nowEpoch);
+            }
         }
 
         vTaskDelay(100 / portTICK_PERIOD_MS);

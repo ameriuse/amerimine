@@ -455,6 +455,14 @@ void setup() {
     // Initialize NVS configuration
     nvs_config_init();
 
+    // Phase 3 P3.4: initialise operational-stats subsystem, bump reboot
+    // counter, and force a save so the increment is durable even if we
+    // crash before the 60 s heartbeat fires. Crash-reason population
+    // happens in Phase 3 P3.6 in this same boot path.
+    nm_ops_stats_init();
+    nm_ops_stats_inc_reboots();
+    nm_ops_stats_save();
+
     // Initialize mining subsystem
     miner_init();
 
