@@ -13,6 +13,7 @@
 #include <esp_task_wdt.h>
 #include <esp_pm.h>
 #include <esp_bt.h>            // Bluetooth controller disable (Phase 2 P2.1)
+#include <esp_system.h>        // esp_reset_reason for crash tracking (P3.6)
 #include <Preferences.h>
 #include <OneButton.h>
 #include <soc/soc_caps.h>  // For SOC_CPU_CORES_NUM
@@ -350,6 +351,30 @@ void checkFactoryReset() {
     #endif
 }
 
+// Phase 3 P3.6 — Map ESP-IDF's esp_reset_reason_t to a short human-readable
+// string. This is the value persisted to NVS and shown on the burn-in screen.
+// We DELIBERATELY do not overwrite the previously-saved reason with "first_boot"
+// or "power_cycle" on a clean cold start — the buyer cares about *crashes*, not
+// every normal power-on. So this function returns nullptr for benign reasons,
+// and the caller skips the NVS write in that case.
+static const char* mapResetReasonToCrashString() {
+    const esp_reset_reason_t r = esp_reset_reason();
+    switch (r) {
+        case ESP_RST_UNKNOWN:    return "unknown";
+        case ESP_RST_PANIC:      return "panic";        // crash with backtrace
+        case ESP_RST_INT_WDT:    return "wdt_int";      // interrupt watchdog
+        case ESP_RST_TASK_WDT:   return "wdt_task";     // task watchdog
+        case ESP_RST_WDT:        return "wdt_other";    // generic WDT
+        case ESP_RST_BROWNOUT:   return "brownout";     // voltage dipped below threshold
+        case ESP_RST_DEEPSLEEP:  return "deepsleep";    // we don't deep-sleep, so this is anomalous
+        case ESP_RST_SDIO:       return "sdio";
+        case ESP_RST_EXT:        return "ext_reset";    // external pin (e.g. RTS toggle on USB-CDC)
+        case ESP_RST_POWERON:    return nullptr;        // benign — first power-up, no crash
+        case ESP_RST_SW:         return nullptr;        // benign — intentional ESP.restart()
+        default:                 return "unknown";
+    }
+}
+
 // Battery-presence safety check. On boards with a battery-monitor pin defined
 // via BATT_VBAT_PIN (build flag), samples the ADC and refuses to start mining
 // if a battery is connected. NovaMiner is rated for USB power only; running
@@ -457,10 +482,22 @@ void setup() {
 
     // Phase 3 P3.4: initialise operational-stats subsystem, bump reboot
     // counter, and force a save so the increment is durable even if we
-    // crash before the 60 s heartbeat fires. Crash-reason population
-    // happens in Phase 3 P3.6 in this same boot path.
+    // crash before the 60 s heartbeat fires.
     nm_ops_stats_init();
     nm_ops_stats_inc_reboots();
+
+    // Phase 3 P3.6: read the ESP-IDF reset reason and persist a short string
+    // describing why the previous run ended. Benign cases (cold power-on,
+    // intentional ESP.restart() for OTA / settings change) return nullptr
+    // and we leave the previous crash reason untouched — the field is
+    // intended to flag *unexpected* terminations only.
+    if (const char *crashStr = mapResetReasonToCrashString()) {
+        Serial.printf("[BOOT] Previous run ended with: %s\n", crashStr);
+        nm_ops_stats_set_crash_reason(crashStr);
+    } else {
+        Serial.printf("[BOOT] Clean boot (reset_reason=%d)\n",
+                      (int)esp_reset_reason());
+    }
     nm_ops_stats_save();
 
     // Initialize mining subsystem
