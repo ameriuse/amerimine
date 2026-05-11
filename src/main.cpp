@@ -375,6 +375,76 @@ static const char* mapResetReasonToCrashString() {
     }
 }
 
+// Phase 3 P3.1 — Mining-task watchdog.
+//
+// Runs as a small low-priority FreeRTOS task on Core 0. Polls
+// s_stats.hashes (advanced inside both Core 0 and Core 1 mining loops)
+// every 5 s. If the counter has not moved for > 30 s while WiFi *and*
+// the Stratum pool are both connected (i.e., there is no legitimate
+// reason for mining to be idle), record the event and soft-reboot.
+//
+// We watch the hash counter rather than share submissions because solo
+// mining can legitimately go minutes without a submission at low pool
+// difficulty.  A stalled hash counter, on the other hand, can only mean
+// the mining task is wedged.
+static TaskHandle_t miningWdtTask = NULL;
+static void mining_watchdog_task(void *param) {
+    uint64_t lastHashes   = 0;
+    uint32_t lastChangeMs = millis();
+    bool     armed        = false;
+
+    Serial.printf("[WATCHDOG] Mining watchdog task started on core %d\n",
+                  xPortGetCoreID());
+
+    for (;;) {
+        vTaskDelay(5000 / portTICK_PERIOD_MS);  // 5 s poll period
+
+        // Network/pool not up — we don't expect any hashing yet, so
+        // re-baseline and keep waiting. Same for any future state where
+        // we deliberately pause mining.
+        if (!WiFi.isConnected() || !stratum_is_connected() || !miner_is_running()) {
+            armed = false;
+            lastChangeMs = millis();
+            continue;
+        }
+
+        mining_stats_t *stats = miner_get_stats();
+        const uint64_t h = stats->hashes;
+
+        // Wait for the very first hash before arming the watchdog so that
+        // boot delays and on-device setup don't trigger a false positive.
+        if (!armed) {
+            if (h > 0) {
+                armed = true;
+                lastHashes = h;
+                lastChangeMs = millis();
+                Serial.printf("[WATCHDOG] Armed at h=%llu\n",
+                              (unsigned long long)h);
+            }
+            continue;
+        }
+
+        if (h != lastHashes) {
+            lastHashes   = h;
+            lastChangeMs = millis();
+            continue;
+        }
+
+        const uint32_t stallMs = millis() - lastChangeMs;
+        if (stallMs > 30000) {
+            Serial.printf("[WATCHDOG] hashes stalled at %llu for %u s — "
+                          "rebooting\n", (unsigned long long)h, stallMs / 1000);
+            nm_ops_stats_inc_watchdog_recoveries();
+            nm_ops_stats_set_crash_reason("watchdog_mining_hang");
+            nm_ops_stats_save();
+            Serial.flush();
+            delay(200);
+            ESP.restart();
+            // not reached
+        }
+    }
+}
+
 // Battery-presence safety check. On boards with a battery-monitor pin defined
 // via BATT_VBAT_PIN (build flag), samples the ADC and refuses to start mining
 // if a battery is connected. NovaMiner is rated for USB power only; running
@@ -722,6 +792,19 @@ void setupTasks() {
 
             Serial.println("[INIT] All tasks created (single-core mining)");
         #endif
+
+        // Phase 3 P3.1: mining watchdog. Sits on Core 0 at low priority,
+        // polls s_stats.hashes every 5 s, soft-reboots if no progress for
+        // > 30 s while WiFi+pool+miner are all reportedly healthy.
+        xTaskCreatePinnedToCore(
+            mining_watchdog_task,
+            "MineWdt",
+            3072,
+            NULL,
+            2,              // very low priority — must not starve mining
+            &miningWdtTask,
+            0               // Core 0 (Core 1 is the dedicated miner)
+        );
     } else {
         Serial.println("[INIT] Monitor task created (mining disabled - no wallet)");
         Serial.println("[INIT] Configure via captive portal or SD card config.json");
