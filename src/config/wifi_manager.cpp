@@ -17,6 +17,24 @@ static bool s_initialized = false;
 static bool s_portalRunning = false;
 static char s_ipAddress[16] = "0.0.0.0";
 
+// Per-device AP credentials, derived from the WiFi MAC.
+//   SSID:     "NovaMiner-AABB"    (4 hex chars from mac[4..5], uppercase)
+//   Password: "nova" + "aabbcc"   (6 hex chars from mac[3..5], lowercase)
+// Computed once at first use and cached. Replaces the legacy fixed
+// AP_PASSWORD literal — see board_config.h for rationale.
+static char s_apSsid[20]     = {0};
+static char s_apPassword[16] = {0};
+
+static void ensure_ap_credentials_computed() {
+    if (s_apSsid[0] != 0) return;  // already computed for this boot
+    uint8_t mac[6];
+    WiFi.macAddress(mac);
+    snprintf(s_apSsid, sizeof(s_apSsid), "%s%02X%02X",
+             AP_SSID_PREFIX, mac[4], mac[5]);
+    snprintf(s_apPassword, sizeof(s_apPassword), "%s%02x%02x%02x",
+             AP_PASSWORD_PREFIX, mac[3], mac[4], mac[5]);
+}
+
 // Custom parameters
 static WiFiManagerParameter* s_paramWallet = NULL;
 static WiFiManagerParameter* s_paramWorkerName = NULL;
@@ -163,9 +181,10 @@ static void configModeCallback(WiFiManager *wm) {
     s_portalRunning = true;
 
     #if (USE_DISPLAY || USE_OLED_DISPLAY || USE_EINK_DISPLAY)
+        ensure_ap_credentials_computed();
         display_show_ap_config(
             wm->getConfigPortalSSID().c_str(),
-            AP_PASSWORD,
+            s_apPassword,
             WiFi.softAPIP().toString().c_str()
         );
     #endif
@@ -180,11 +199,8 @@ void wifi_manager_init() {
 
     miner_config_t *config = nvs_config_get();
 
-    // Create AP SSID
-    char apSSID[32];
-    uint8_t mac[6];
-    WiFi.macAddress(mac);
-    snprintf(apSSID, sizeof(apSSID), "%s%02X%02X", AP_SSID_PREFIX, mac[4], mac[5]);
+    // Compute per-device AP credentials (SSID + password from MAC)
+    ensure_ap_credentials_computed();
 
     // Prepare Buffers
     snprintf(s_bufPoolPort, sizeof(s_bufPoolPort), "%d", config->poolPort);
@@ -454,10 +470,7 @@ void wifi_manager_blocking() {
     }
 
     miner_config_t *config = nvs_config_get();
-    char apSSID[32];
-    uint8_t mac[6];
-    WiFi.macAddress(mac);
-    snprintf(apSSID, sizeof(apSSID), "%s%02X%02X", AP_SSID_PREFIX, mac[4], mac[5]);
+    ensure_ap_credentials_computed();
 
     // If no config at all, disable timeout - stay in portal until configured
     // SD card stats backup does NOT count as configuration!
@@ -469,10 +482,11 @@ void wifi_manager_blocking() {
     }
 
     Serial.println("[WIFI] Starting connection (blocking)...");
-    Serial.printf("[WIFI] Connect to AP '%s' to configure\n", apSSID);
+    Serial.printf("[WIFI] Connect to AP '%s' (password '%s') to configure\n",
+                  s_apSsid, s_apPassword);
 
     // Try to connect, fall back to AP if needed
-    bool connected = s_wm.autoConnect(apSSID, AP_PASSWORD);
+    bool connected = s_wm.autoConnect(s_apSsid, s_apPassword);
 
     if (connected) {
         Serial.println("[WIFI] Connected!");

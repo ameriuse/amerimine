@@ -34,6 +34,7 @@ extern "C" {
 #include "config/wifi_manager.h"
 #include "stats/monitor.h"
 #include "display/display.h"
+#include "setup/on_device_setup.h"
 
 // Task handles
 TaskHandle_t miner0Task = NULL;
@@ -142,12 +143,31 @@ void onButtonLongPressStart() {
 #if defined(BUTTON_PIN) && (USE_DISPLAY || USE_OLED_DISPLAY || USE_EINK_DISPLAY)
 /**
  * Dedicated button handling task (with display)
- * Runs at higher priority than mining to ensure responsive UI
+ * Runs at higher priority than mining to ensure responsive UI.
+ * Also polls the touchscreen for long-press → Settings menu.
  */
 void button_task(void *param) {
     Serial.println("[BUTTON] Task started on core 0");
     for (;;) {
         button.tick();
+
+        // Touchscreen long-press (≥1.5s) opens the on-device Settings menu
+        if (on_device_long_press_check()) {
+            Serial.println("[SETTINGS] Long-press detected — opening menu");
+            display_set_modal_pause(true);
+            miner_config_t* cfg = nvs_config_get();
+            bool changed = settings_menu_open(cfg);
+            display_set_modal_pause(false);
+            if (changed) {
+                // Wallet may have changed → re-arm stratum so next reconnect uses
+                // the new credentials.
+                stratum_set_pool(cfg->poolUrl, cfg->poolPort, cfg->wallet,
+                                 cfg->poolPassword, cfg->workerName);
+                Serial.println("[SETTINGS] Stratum re-armed with new credentials");
+            }
+            display_redraw();
+        }
+
         vTaskDelay(pdMS_TO_TICKS(10));  // 10ms polling = responsive buttons
     }
 }
@@ -329,6 +349,53 @@ void checkFactoryReset() {
     #endif
 }
 
+// Battery-presence safety check. On boards with a battery-monitor pin defined
+// via BATT_VBAT_PIN (build flag), samples the ADC and refuses to start mining
+// if a battery is connected. NovaMiner is rated for USB power only; running
+// from a small LiPo can over-discharge the cell, and SHA-peripheral heating
+// has been observed to compromise cheap pouch cells.
+//
+// Boards without BATT_VBAT_PIN (e.g. the JC2432W328 / generic CYD this build
+// targets) skip the check entirely — there is no battery hardware to read.
+//
+// To enable on a battery-capable board, add to that env's build_flags:
+//   -D BATT_VBAT_PIN=<gpio>
+//   -D BATT_VBAT_DIVIDER=<float>   (default 2.0 for a 100k/100k divider)
+static void check_battery_safety() {
+#ifdef BATT_VBAT_PIN
+    pinMode(BATT_VBAT_PIN, INPUT);
+    // Average a few reads to reject ADC noise
+    uint32_t acc = 0;
+    for (int i = 0; i < 8; i++) { acc += analogRead(BATT_VBAT_PIN); delay(2); }
+    const int raw = acc / 8;
+    #ifndef BATT_VBAT_DIVIDER
+    #define BATT_VBAT_DIVIDER 2.0f
+    #endif
+    const float v_bat = (raw / 4095.0f) * 3.3f * BATT_VBAT_DIVIDER;
+    if (v_bat > 2.5f) {
+        Serial.printf("[SAFETY] Battery detected at %.2fV on pin %d - "
+                      "refusing to start mining\n", v_bat, BATT_VBAT_PIN);
+        #if (USE_DISPLAY || USE_OLED_DISPLAY || USE_EINK_DISPLAY)
+            display_show_battery_warning(v_bat);
+        #endif
+        // Spin until battery is unplugged, then reboot. Mining never starts.
+        while (true) {
+            delay(2000);
+            uint32_t a2 = 0;
+            for (int i = 0; i < 8; i++) { a2 += analogRead(BATT_VBAT_PIN); delay(2); }
+            const float v2 = ((a2 / 8) / 4095.0f) * 3.3f * BATT_VBAT_DIVIDER;
+            if (v2 <= 2.0f) {
+                Serial.println("[SAFETY] Battery removed - rebooting");
+                ESP.restart();
+            }
+        }
+    }
+    Serial.printf("[SAFETY] No battery on VBAT pin (V=%.2fV, OK to mine)\n", v_bat);
+#else
+    // No VBAT pin defined for this board variant — safety check is a no-op.
+#endif
+}
+
 /**
  * Arduino setup - runs once at boot
  */
@@ -387,6 +454,22 @@ void setup() {
         display_set_inverted(config->invertColors);
     #endif
 
+    // Safety: refuse to start mining if a battery is connected. On boards
+    // without a VBAT pin (JC2432W328 is USB-only) this is a no-op.
+    check_battery_safety();
+
+    // On-device setup if no wallet configured yet (skips if already valid)
+    #if USE_DISPLAY
+        if (!nvs_config_is_valid()) {
+            Serial.println("[INIT] No valid config — entering on-device setup");
+            on_device_setup_run(config);
+            // After setup the config and ESP-IDF WiFi creds are saved.
+            // Re-set stratum pool with the new wallet.
+            stratum_set_pool(config->poolUrl, config->poolPort, config->wallet,
+                             config->poolPassword, config->workerName);
+        }
+    #endif
+
     // Setup button handlers (OneButton)
     #if defined(BUTTON_PIN) && (USE_DISPLAY || USE_OLED_DISPLAY || USE_EINK_DISPLAY)
         button.setClickMs(400);          // Time window for single click (ms)
@@ -428,7 +511,7 @@ void setup() {
 
     // Print configuration summary
     Serial.println();
-    Serial.println("=== SparkMiner v" AUTO_VERSION " ===");
+    Serial.println("=== NovaMiner v" AUTO_VERSION " (based on SparkMiner GPL-3) ===");
     Serial.println("SHA-256 Implementation: "
         #if defined(USE_HARDWARE_SHA)
             "Hardware (ESP32-S3/C3)"
@@ -587,8 +670,9 @@ void setupTasks() {
 void printBanner() {
     Serial.println();
     Serial.println("╔═══════════════════════════════════════════╗");
-    Serial.println("║          SparkMiner for ESP32             ║");
-    Serial.println("║     A tiny spark of mining power          ║");
+    Serial.println("║          NovaMiner for ESP32              ║");
+    Serial.println("║      Solo BTC Lottery Miner               ║");
+    Serial.println("║      Based on SparkMiner (GPL-3)          ║");
     Serial.println("╚═══════════════════════════════════════════╝");
     Serial.println();
 }

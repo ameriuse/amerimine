@@ -70,6 +70,14 @@ struct display_data_s {
 
 #if USE_DISPLAY
 
+class TFT_eSPI;
+TFT_eSPI* display_get_tft();
+
+// Pause/resume mining-screen rendering. Used while a modal screen (Settings
+// menu, on-device setup) is taking over the display.
+void display_set_modal_pause(bool paused);
+bool display_is_modal_paused();
+
 /**
  * Initialize display hardware
  * @param rotation Screen rotation (0-3)
@@ -170,6 +178,14 @@ void display_show_reset_countdown(int seconds);
 void display_show_reset_complete();
 
 /**
+ * Show a full-screen battery-detected warning. Used when the safety check at
+ * boot finds voltage on a board's VBAT pin. Mining is locked out until the
+ * battery is disconnected.
+ * @param v_bat Measured battery voltage to display ("Vbatt = X.XX V")
+ */
+void display_show_battery_warning(float v_bat);
+
+/**
  * Turn off display backlight (screen timeout)
  */
 void display_set_backlight_off();
@@ -210,6 +226,7 @@ void display_show_ap_config(const char *ssid, const char *password, const char *
 void display_set_inverted(bool inverted);
 void display_show_reset_countdown(int seconds);
 void display_show_reset_complete();
+void display_show_battery_warning(float v_bat);
 void display_set_backlight_off();
 void display_set_backlight_on();
 bool display_is_backlight_off();

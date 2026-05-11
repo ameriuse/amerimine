@@ -11,7 +11,7 @@
 // ============================================================
 // Project Info
 // ============================================================
-#define MINER_NAME "SparkMiner"
+#define MINER_NAME "NovaMiner"
 #define MINER_VERSION "1.0.0"
 
 #ifndef AUTO_VERSION
@@ -415,8 +415,18 @@
 // ============================================================
 // Network Configuration
 // ============================================================
-#define AP_SSID_PREFIX      "SparkMiner_"
-#define AP_PASSWORD         "minebitcoin"
+//
+// AP credentials are PER-DEVICE, derived from the chip MAC address.
+// SSID:     "NovaMiner-AABB"        (last 4 hex of MAC, uppercase)
+// Password: "nova" + lowercase hex of last 3 MAC bytes (10 chars total)
+//
+// The dynamic strings are computed by wifi_manager_get_ap_credentials() in
+// src/config/wifi_manager.cpp. Do NOT re-introduce a fixed AP_PASSWORD —
+// shipping every unit with the same WiFi password (e.g. the historical
+// "minebitcoin") means anyone within radio range of an unconfigured unit
+// can join its setup AP.
+#define AP_SSID_PREFIX        "NovaMiner-"
+#define AP_PASSWORD_PREFIX    "nova"
 
 #define WIFI_RECONNECT_MS   10000
 #define NTP_UPDATE_MS       600000  // 10 minutes

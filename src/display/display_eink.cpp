@@ -546,6 +546,10 @@ void display_show_reset_complete() {
     eink_display_show_reset_complete();
 }
 
+void display_show_battery_warning(float v_bat) {
+    Serial.printf("[SAFETY] Battery detected (%.2fV) - mining locked\n", v_bat);
+}
+
 void display_set_backlight_off() {}
 void display_set_backlight_on() {}
 bool display_is_backlight_off() { return false; }
