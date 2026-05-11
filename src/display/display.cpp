@@ -2037,6 +2037,42 @@ void display_show_reset_complete() {
     s_tft.print("Resetting...");
 }
 
+// Phase 3 P3.2: full-screen "WiFi Lost" notice. Uses the existing modal-pause
+// flag so the mining-screen redraw path will not overpaint it. Cleared from
+// the WiFi reconnect task when WiFi.isConnected() goes true again.
+void display_show_wifi_warning(int consecutiveFails) {
+    display_set_modal_pause(true);
+    s_tft.setRotation(1);
+    s_tft.fillScreen(COLOR_BG);
+    const int w = s_tft.width();
+
+    s_tft.fillRect(0, 0, w, 30, COLOR_ERROR);
+    s_tft.setTextDatum(MC_DATUM);
+    s_tft.setTextColor(COLOR_FG, COLOR_ERROR);
+    s_tft.drawString("WIFI LOST", w / 2, 14, 4);
+
+    s_tft.setTextColor(COLOR_FG, COLOR_BG);
+    s_tft.drawString("Retrying connection...", w / 2, 60, 2);
+
+    char buf[48];
+    snprintf(buf, sizeof(buf), "%d consecutive failures", consecutiveFails);
+    s_tft.setTextColor(COLOR_WARNING, COLOR_BG);
+    s_tft.drawString(buf, w / 2, 96, 2);
+
+    s_tft.setTextColor(COLOR_DIM, COLOR_BG);
+    s_tft.drawString("Backoff: 1, 2, 4, 8, 16, 32, 60 s",  w / 2, 140, 1);
+    s_tft.drawString("Will keep retrying forever.",        w / 2, 158, 1);
+    s_tft.drawString("Check your router; auto-resumes",    w / 2, 176, 1);
+    s_tft.drawString("mining when WiFi is back.",          w / 2, 194, 1);
+    s_tft.drawString("(No factory reset needed.)",         w / 2, 220, 1);
+}
+
+void display_hide_wifi_warning() {
+    display_set_modal_pause(false);
+    display_redraw();  // forces s_needsRedraw = true so the mining screen
+                       // repaints fully on the next monitor tick
+}
+
 void display_show_battery_warning(float v_bat) {
     // Force landscape orientation (320x240) for the warning so the message
     // is legible regardless of user-saved rotation.

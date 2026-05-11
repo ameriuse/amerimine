@@ -550,6 +550,13 @@ void display_show_battery_warning(float v_bat) {
     Serial.printf("[SAFETY] Battery detected (%.2fV) - mining locked\n", v_bat);
 }
 
+void display_show_wifi_warning(int consecutiveFails) {
+    Serial.printf("[WIFI-WDT] WiFi lost (%d consecutive fails)\n", consecutiveFails);
+}
+void display_hide_wifi_warning() {
+    Serial.println("[WIFI-WDT] WiFi restored");
+}
+
 void display_set_backlight_off() {}
 void display_set_backlight_on() {}
 bool display_is_backlight_off() { return false; }

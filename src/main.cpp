@@ -375,6 +375,80 @@ static const char* mapResetReasonToCrashString() {
     }
 }
 
+// Phase 3 P3.2 — WiFi reconnect state + task.
+//
+// State machine: the task polls every 500 ms. While WiFi is up, it sleeps.
+// When WiFi.isConnected() is false, it:
+//   - sleeps for the current backoff slot (1, 2, 4, 8, 16, 32, 60 s, then
+//     stays at 60 s indefinitely)
+//   - checks again after the sleep (maybe it came up on its own)
+//   - if still down: increments the 5-min window fail counter, shows the
+//     warning screen once that counter hits 5, then calls WiFi.reconnect()
+// When WiFi.isConnected() goes true again, retry state is cleared and the
+// warning screen (if shown) is dismissed.
+//
+// nm_ops_stats_inc_wifi_disconnects() is called from the STA_DISCONNECTED
+// event handler — but only on the true up->down edge to avoid counting the
+// 2-3 redundant events that ESP-IDF emits during a single logical drop.
+static volatile bool     s_wifiUp                = false;
+static volatile uint32_t s_wifiFailWindowStartMs = 0;
+static volatile uint32_t s_wifiFailCountInWindow = 0;
+static volatile bool     s_wifiWarningShown      = false;
+static TaskHandle_t      wifiWdtTask             = NULL;
+
+static const uint32_t k_wifiBackoffMs[] = {1000, 2000, 4000, 8000, 16000, 32000, 60000};
+static const int      k_wifiBackoffN    = sizeof(k_wifiBackoffMs) / sizeof(k_wifiBackoffMs[0]);
+
+static void wifi_reconnect_task(void *param) {
+    int attempt = 0;
+    Serial.printf("[WIFI-WDT] Reconnect task started on core %d\n",
+                  xPortGetCoreID());
+
+    for (;;) {
+        vTaskDelay(500 / portTICK_PERIOD_MS);
+
+        if (WiFi.isConnected()) {
+            if (attempt > 0 || s_wifiWarningShown) {
+                attempt = 0;
+                s_wifiFailCountInWindow = 0;
+                if (s_wifiWarningShown) {
+                    Serial.println("[WIFI-WDT] WiFi restored — clearing warning");
+                    display_hide_wifi_warning();
+                    s_wifiWarningShown = false;
+                }
+            }
+            continue;
+        }
+
+        const uint32_t delayMs = k_wifiBackoffMs[
+            attempt < k_wifiBackoffN ? attempt : (k_wifiBackoffN - 1)
+        ];
+        Serial.printf("[WIFI-WDT] WiFi down, backoff %u ms (attempt %d)\n",
+                      delayMs, attempt + 1);
+        vTaskDelay(delayMs / portTICK_PERIOD_MS);
+
+        if (WiFi.isConnected()) continue;  // came up while we waited
+
+        const uint32_t now = millis();
+        if ((now - s_wifiFailWindowStartMs) > 300000UL) {
+            s_wifiFailWindowStartMs = now;
+            s_wifiFailCountInWindow = 0;
+        }
+        s_wifiFailCountInWindow++;
+
+        if (s_wifiFailCountInWindow >= 5 && !s_wifiWarningShown) {
+            Serial.printf("[WIFI-WDT] %u failures in 5 min — showing warning\n",
+                          (unsigned)s_wifiFailCountInWindow);
+            display_show_wifi_warning((int)s_wifiFailCountInWindow);
+            s_wifiWarningShown = true;
+        }
+
+        Serial.println("[WIFI-WDT] WiFi.reconnect()");
+        WiFi.reconnect();
+        attempt++;
+    }
+}
+
 // Phase 3 P3.1 — Mining-task watchdog.
 //
 // Runs as a small low-priority FreeRTOS task on Core 0. Polls
@@ -621,14 +695,26 @@ void setup() {
     Serial.println("[INIT] Starting WiFi...");
     wifi_manager_start();
 
-    // Register WiFi event handlers for diagnostics
+    // Register WiFi event handlers (diagnostics + Phase 3 P3.2 reconnect state)
     WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
-        Serial.printf("[WIFI] Disconnected, reason: %d\n", info.wifi_sta_disconnected.reason);
+        Serial.printf("[WIFI] Disconnected, reason: %d\n",
+                      info.wifi_sta_disconnected.reason);
+        // Only count the up->down transition; ESP-IDF emits 2-3 disconnect
+        // events per logical drop (auth fail, assoc fail, giveup).
+        if (s_wifiUp) {
+            nm_ops_stats_inc_wifi_disconnects();
+        }
+        s_wifiUp = false;
     }, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
 
     WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
         Serial.printf("[WIFI] Connected, channel: %d\n", WiFi.channel());
     }, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_CONNECTED);
+
+    WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
+        Serial.printf("[WIFI] Got IP: %s\n", WiFi.localIP().toString().c_str());
+        s_wifiUp = true;
+    }, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_GOT_IP);
 
     // Initialize monitor (live stats - display already initialized)
     monitor_init();
@@ -804,6 +890,19 @@ void setupTasks() {
             2,              // very low priority — must not starve mining
             &miningWdtTask,
             0               // Core 0 (Core 1 is the dedicated miner)
+        );
+
+        // Phase 3 P3.2: WiFi reconnect with exponential backoff + warning
+        // screen after 5 fails in 5 min. Independent of the mining
+        // watchdog so a flaky router doesn't cascade into a mining reset.
+        xTaskCreatePinnedToCore(
+            wifi_reconnect_task,
+            "WifiWdt",
+            3072,
+            NULL,
+            3,              // slightly above mining watchdog
+            &wifiWdtTask,
+            0
         );
     } else {
         Serial.println("[INIT] Monitor task created (mining disabled - no wallet)");

@@ -186,6 +186,18 @@ void display_show_reset_complete();
 void display_show_battery_warning(float v_bat);
 
 /**
+ * Show a full-screen "WiFi Lost" warning (Phase 3 P3.2).
+ * Sets the modal pause so the mining screen does not overpaint it.
+ * @param consecutiveFails Recent failed reconnect attempts (shown to user).
+ */
+void display_show_wifi_warning(int consecutiveFails);
+
+/**
+ * Clear the WiFi warning and resume normal mining-screen drawing.
+ */
+void display_hide_wifi_warning();
+
+/**
  * Turn off display backlight (screen timeout)
  */
 void display_set_backlight_off();
@@ -227,6 +239,8 @@ void display_set_inverted(bool inverted);
 void display_show_reset_countdown(int seconds);
 void display_show_reset_complete();
 void display_show_battery_warning(float v_bat);
+void display_show_wifi_warning(int consecutiveFails);
+void display_hide_wifi_warning();
 void display_set_backlight_off();
 void display_set_backlight_on();
 bool display_is_backlight_off();
