@@ -180,6 +180,13 @@ void display_show_reset_countdown(int seconds);
 void display_show_reset_complete();
 
 /**
+ * Brief "Saved! Connecting to your WiFi..." confirmation drawn right
+ * before ESP.restart() in the WiFi-config save callback. Stays on
+ * screen for ~2 seconds (caller is expected to delay + restart).
+ */
+void display_show_save_success();
+
+/**
  * Show a full-screen battery-detected warning. Used when the safety check at
  * boot finds voltage on a board's VBAT pin. Mining is locked out until the
  * battery is disconnected.
@@ -264,6 +271,7 @@ void display_show_ap_config(const char *ssid, const char *password, const char *
 void display_set_inverted(bool inverted);
 void display_show_reset_countdown(int seconds);
 void display_show_reset_complete();
+void display_show_save_success();
 void display_show_battery_warning(float v_bat);
 void display_show_wifi_warning(int consecutiveFails);
 void display_hide_wifi_warning();

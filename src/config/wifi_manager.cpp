@@ -11,6 +11,7 @@
 #include "nvs_config.h"
 #include "../stratum/stratum.h"
 #include "../display/display.h"
+#include "../setup/on_device_setup.h"   // start_long_press_to_restart_watcher
 
 // WiFiManager instance
 static WiFiManager s_wm;
@@ -164,12 +165,24 @@ static void saveParamsCallback() {
             display_set_brightness(config->brightness);
             display_set_rotation(config->rotation);
             display_set_inverted(config->invertColors);
+
+            // Show a clear confirmation screen so the user knows the save
+            // landed and the device is about to come up clean on the new
+            // WiFi. The portal page on the phone also shows "Saved!" — both
+            // signals together remove the "did it work?" ambiguity that
+            // the previous flow had.
+            display_show_save_success();
         #endif
 
-        // Update stratum
-        stratum_set_pool(config->poolUrl, config->poolPort,
-                        config->wallet, config->poolPassword, config->workerName);
-        stratum_reconnect();
+        // Cold-restart the device so the new credentials are picked up via
+        // the normal boot path (autoConnect, NTP, stratum), instead of
+        // trying to splice them onto the half-running WiFi state the
+        // captive portal left behind. The 2 s delay lets WiFiManager
+        // flush the "Saved!" HTTP response to the phone before we yank
+        // the radio out from under it.
+        Serial.println("[WIFI] Restarting in 2s to apply new config cleanly");
+        delay(2000);
+        ESP.restart();
     } else {
         Serial.println("[WIFI] Failed to save configuration");
     }
@@ -188,6 +201,11 @@ static void configModeCallback(WiFiManager *wm) {
             s_apPassword,
             WiFi.softAPIP().toString().c_str()
         );
+        // Arm the long-press-to-restart escape hatch so a buyer who lands
+        // on the QR screen but actually wants the on-device keyboard can
+        // hold the screen for ~2 seconds and the device reboots — coming
+        // back to the welcome wizard.
+        start_long_press_to_restart_watcher();
     #endif
 }
 

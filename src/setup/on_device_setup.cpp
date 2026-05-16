@@ -938,3 +938,28 @@ bool on_device_long_press_check() {
     }
     return false;
 }
+
+
+// ============================================================
+// Long-press-to-restart escape hatch (used by AP/QR setup screen)
+// ============================================================
+static TaskHandle_t s_lpRestartTask = NULL;
+
+static void long_press_restart_task(void *param) {
+    Serial.println("[ESCAPE] Long-press-to-restart watcher armed (hold screen 2s)");
+    for (;;) {
+        if (on_device_long_press_check()) {
+            Serial.println("[ESCAPE] Long-press — restarting to welcome wizard");
+            delay(200);
+            ESP.restart();
+        }
+        vTaskDelay(50 / portTICK_PERIOD_MS);
+    }
+}
+
+void start_long_press_to_restart_watcher() {
+    if (s_lpRestartTask != NULL) return;
+    xTaskCreatePinnedToCore(long_press_restart_task, "LpEscape",
+                            2048, NULL, 1, &s_lpRestartTask, 0);
+}
+

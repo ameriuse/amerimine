@@ -133,6 +133,10 @@ void display_show_battery_warning(float v_bat) {
     Serial.printf("[SAFETY] Battery detected (%.2fV) - mining locked\n", v_bat);
 }
 
+void display_show_save_success() {
+    Serial.println("[WIFI] Config saved — restarting...");
+}
+
 void display_show_wifi_warning(int consecutiveFails) {
     Serial.printf("[WIFI-WDT] WiFi lost (%d consecutive fails)\n", consecutiveFails);
 }
@@ -194,6 +198,10 @@ void display_show_reset_complete() {
 
 void display_show_battery_warning(float v_bat) {
     Serial.printf("[SAFETY] Battery detected (%.2fV) - mining locked\n", v_bat);
+}
+
+void display_show_save_success() {
+    Serial.println("[WIFI] Config saved — restarting...");
 }
 
 void display_show_wifi_warning(int consecutiveFails) {

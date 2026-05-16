@@ -2449,12 +2449,20 @@ void display_show_ap_config(const char *ssid, const char *password, const char *
         s_tft.setTextColor(COLOR_ACCENT);
         s_tft.setCursor(MARGIN, ty); s_tft.print("http://"); s_tft.print(ip);
     } else {
-        // ===== Portrait layout: QR top, text below =====
-        const int moduleSize = 5;                     // 29 * 5 = 145 px (fits 240w)
+        // ===== Portrait layout (240w x 320h): clean numbered steps =====
+        // Layout target — every element fits on a 320 px-tall screen:
+        //   y=  0..28    header bar (already drawn)
+        //   y= 36..164   QR (128x128, module=4) on white quiet zone
+        //   y=170..184   "Scan with your phone camera"
+        //   y=190..236   4 numbered steps, font 1
+        //   y=246..280   AmeriMine-XXXX / ameri...... text fallback
+        //   y=292..312   "Hold screen 2s for keyboard"
+        const int moduleSize = 4;                     // 29*4 = 116 px
         const int qrPx = qrcode.size * moduleSize;
         const int qrX = (w - qrPx) / 2;
-        const int qrY = 40;
+        const int qrY = 38;
 
+        // White quiet zone + black modules
         s_tft.fillRect(qrX - 6, qrY - 6, qrPx + 12, qrPx + 12, COLOR_FG);
         for (uint8_t y = 0; y < qrcode.size; y++) {
             for (uint8_t x = 0; x < qrcode.size; x++) {
@@ -2465,33 +2473,64 @@ void display_show_ap_config(const char *ssid, const char *password, const char *
             }
         }
 
-        int ty = qrY + qrPx + 14;
-        s_tft.setTextColor(COLOR_SPARK1);
-        s_tft.setTextSize(2);
-        const char *hint = "Scan with phone";
-        s_tft.setCursor((w - (int)strlen(hint)*12)/2, ty);
-        s_tft.print(hint);
-        ty += 24;
+        int ty = qrY + qrPx + 12;
+        s_tft.setTextDatum(MC_DATUM);
+        s_tft.setTextColor(COLOR_ACCENT, COLOR_BG);
+        s_tft.drawString("Scan with your phone camera", w / 2, ty, 1);
 
-        s_tft.setTextColor(COLOR_DIM);
-        s_tft.setTextSize(1);
-        const char *sep = "- or join manually -";
-        s_tft.setCursor((w - (int)strlen(sep)*6)/2, ty);
-        s_tft.print(sep);
-        ty += 14;
+        // Numbered steps — clear, sequential, friendly.
+        ty += 16;
+        s_tft.setTextColor(COLOR_FG, COLOR_BG);
+        s_tft.drawString("1. Scan the QR above",        w / 2, ty,      1);
+        s_tft.drawString("2. Phone auto-joins our WiFi",w / 2, ty + 12, 1);
+        s_tft.drawString("3. Browser pops up - tap it", w / 2, ty + 24, 1);
+        s_tft.drawString("4. Enter your WiFi + wallet", w / 2, ty + 36, 1);
 
-        s_tft.setTextColor(COLOR_FG);
-        s_tft.setCursor(MARGIN, ty); s_tft.print("SSID:  ");
-        s_tft.setTextColor(COLOR_ACCENT); s_tft.print(ssid);
-        ty += LINE_HEIGHT;
-        s_tft.setTextColor(COLOR_FG);
-        s_tft.setCursor(MARGIN, ty); s_tft.print("Pass:  ");
-        s_tft.setTextColor(COLOR_ACCENT); s_tft.print(password);
-        ty += LINE_HEIGHT;
-        s_tft.setTextColor(COLOR_FG);
-        s_tft.setCursor(MARGIN, ty); s_tft.print("URL:   ");
-        s_tft.setTextColor(COLOR_ACCENT); s_tft.print("http://"); s_tft.print(ip);
+        // Manual-join fallback (in case auto-popup doesn't work).
+        ty += 56;
+        s_tft.setTextColor(COLOR_DIM, COLOR_BG);
+        s_tft.drawString("If browser doesn't open, connect to:", w / 2, ty, 1);
+        char manualSsid[40];
+        snprintf(manualSsid, sizeof(manualSsid), "%s / %s", ssid, password);
+        s_tft.setTextColor(COLOR_ACCENT, COLOR_BG);
+        s_tft.drawString(manualSsid, w / 2, ty + 12, 1);
+        char manualUrl[24];
+        snprintf(manualUrl, sizeof(manualUrl), "http://%s", ip);
+        s_tft.drawString(manualUrl, w / 2, ty + 24, 1);
+
+        // Long-press escape hatch — restarts the device so the welcome
+        // screen reappears and the user can pick the keyboard path.
+        s_tft.setTextColor(COLOR_DIM, COLOR_BG);
+        s_tft.drawString("Hold screen 2s to use keyboard instead",
+                         w / 2, h - 14, 1);
     }
+}
+
+void display_show_save_success() {
+    s_tft.setRotation(0);  // matches the AP screen rotation
+    s_tft.fillScreen(COLOR_BG);
+    const int w = s_tft.width();
+    const int h = s_tft.height();
+
+    // Big green check banner
+    s_tft.fillRect(0, 0, w, 60, COLOR_SUCCESS);
+    s_tft.setTextDatum(MC_DATUM);
+    s_tft.setTextColor(COLOR_BG, COLOR_SUCCESS);
+    s_tft.drawString("SAVED", w / 2, 30, 4);
+
+    // Body — short and unambiguous.
+    s_tft.setTextColor(COLOR_FG, COLOR_BG);
+    s_tft.drawString("Configuration accepted.", w / 2, 100, 2);
+
+    s_tft.setTextColor(COLOR_DIM, COLOR_BG);
+    s_tft.drawString("Restarting and connecting", w / 2, 140, 2);
+    s_tft.drawString("to your WiFi...",            w / 2, 162, 2);
+
+    // Brand mark, small, at the bottom so the user sees they're still in
+    // an AmeriMine flow.
+    display_draw_amerimine_logo(&s_tft, w / 2, h - 80, 60);
+    s_tft.setTextColor(COLOR_DIM, COLOR_BG);
+    s_tft.drawString("AmeriMine " AUTO_VERSION, w / 2, h - 14, 1);
 }
 
 #endif // USE_DISPLAY

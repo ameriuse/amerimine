@@ -32,3 +32,10 @@ bool settings_menu_open(miner_config_t* config);
 // on-device keyboard uses (1.../3...: 26-35 chars; bc1q.../bc1p...: 42-62
 // chars lowercase). Exposed for the dev-mode serial-config path.
 bool isValidBtcAddress(const char* addr);
+
+// Spawn (idempotent) a low-priority task that polls the touch panel and
+// ESP.restart()s the device on any long press. Called by wifi_manager.cpp
+// when entering AP-config mode so the buyer who picked the phone/QR path
+// can long-press the screen to bail out back to the welcome wizard
+// (otherwise WiFiManager's blocking captive portal has no exit).
+void start_long_press_to_restart_watcher();
