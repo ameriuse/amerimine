@@ -1946,6 +1946,12 @@ void display_init(uint8_t rotation, uint8_t brightness) {
     s_tft.init();
     s_rotation = rotation;
     s_tft.setRotation(rotation);
+    // CYD panel boots with internal inversion ON (TFT_INVERSION_ON=1 build flag),
+    // which makes fillScreen(0x0000) light up WHITE — the boot splash would
+    // otherwise show with a glaring white background until display_set_inverted
+    // ran from main.cpp setup(). Force the brand's dark-theme polarity here so
+    // the splash matches the rest of the UI from the very first frame.
+    s_tft.invertDisplay(false);
     s_tft.fillScreen(COLOR_BG);
 
     // Load DigitalNumbers font for big hashrate display
@@ -1973,80 +1979,49 @@ void display_init(uint8_t rotation, uint8_t brightness) {
     s_brightness = brightness;
     setBacklight(brightness);
 
-    // Show boot screen with spark logo
-    s_tft.fillScreen(COLOR_BG);
-    int w = s_tft.width();
-    int h = s_tft.height();
+    // ============================================================
+    // Boot splash — AmeriMine brand, dark navy gradient, typography-led
+    // ============================================================
+    constexpr uint16_t C_SPLASH_TOP = 0x0009;   // very dark navy
+    constexpr uint16_t C_SPLASH_BOT = 0x0000;   // pure black
+    constexpr uint16_t C_BRAND_BLUE = 0x4C9F;   // logo arrow blue
+    constexpr uint16_t C_TAGLINE    = 0x9D17;   // muted slate
+    // Use whichever rotation was passed; the splash works in portrait or landscape.
+    const int w = s_tft.width();
+    const int h = s_tft.height();
+    drawVerticalGradient(0, 0, w, h, C_SPLASH_TOP, C_SPLASH_BOT);
 
-    // Responsive boot screen layout
-    #if SMALL_DISPLAY
-        // Smaller logo and text for T-Display boards
-        drawSparkLogo(w/2 - 25, 20, 50);
+    // Logo at top-center, occupying ~35% of vertical space.
+    const int logoSize = (h <= 240) ? 80 : 110;
+    display_draw_amerimine_logo(&s_tft, w / 2, logoSize / 2 + 24, logoSize);
 
-        s_tft.setTextSize(2);
-        s_tft.setTextColor(COLOR_ACCENT);
-        s_tft.setCursor(w/2 - 54, 80);
-        s_tft.print("Nova");
-        s_tft.setTextColor(COLOR_SPARK1);
-        s_tft.print("Miner");
-    #else
-        // Full-size logo for CYD boards
-        drawSparkLogo(w/2 - 40, 40, 80);
+    // Wordmark — large, bold, centred. Two-tone "Ameri" + "Mine" for visual
+    // anchor on the "MINE" suffix (matches the brand pun).
+    const int wordY = logoSize + 50;
+    s_tft.setTextDatum(MC_DATUM);
+    s_tft.setTextSize(3);
+    s_tft.setTextColor(0xFFFF, COLOR_BG);
+    // textWidth is unreliable across font sizes — hand-tune offsets.
+    // "Ameri" ~ 90px @ size 3 ; "Mine" ~ 72px @ size 3 ; total ~162px.
+    const int wordW = 162;
+    const int wordX = (w - wordW) / 2;
+    s_tft.setCursor(wordX, wordY);
+    s_tft.setTextColor(0xFFFF, COLOR_BG);   s_tft.print("Ameri");
+    s_tft.setTextColor(C_BRAND_BLUE, COLOR_BG); s_tft.print("Mine");
 
-        s_tft.setTextSize(3);
-        s_tft.setTextColor(COLOR_ACCENT);
-        s_tft.setCursor(w/2 - 81, 130);
-        s_tft.print("Nova");
-        s_tft.setTextColor(COLOR_SPARK1);
-        s_tft.print("Miner");
-    #endif
+    // Version line below the wordmark.
+    s_tft.setTextSize(1);
+    s_tft.setTextColor(C_TAGLINE, COLOR_BG);
+    s_tft.setTextDatum(MC_DATUM);
+    s_tft.drawString(AUTO_VERSION, w / 2, wordY + 36, 2);
 
-    // Version and tagline - responsive layout
-    #if SMALL_DISPLAY
-        // Compact version display for small screens
-        s_tft.setTextSize(1);
-        s_tft.setTextColor(COLOR_SPARK2);
-        s_tft.setCursor(w/2 - 35, 105);
-        s_tft.print("V");
-        s_tft.print(getMajorVersion());
-        s_tft.setTextColor(COLOR_DIM);
-        s_tft.print(" (" AUTO_VERSION ")");
-
-        // Shorter tagline
-        s_tft.setTextColor(COLOR_DIM);
-        s_tft.setCursor(w/2 - 45, 125);
-        s_tft.print("Solo BTC Mining");
-
-        // Credits (GPL-3 attribution)
-        s_tft.setTextColor(COLOR_SPARK2);
-        s_tft.setCursor(w/2 - 50, 145);
-        s_tft.print("Based on SparkMiner");
-    #else
-        // Full version badge (large)
-        s_tft.setTextSize(2);
-        s_tft.setTextColor(COLOR_SPARK2);
-        s_tft.setCursor(w/2 - 30, 158);
-        s_tft.print("V");
-        s_tft.print(getMajorVersion());
-
-        // Full version
-        s_tft.setTextColor(COLOR_DIM);
-        s_tft.setTextSize(1);
-        s_tft.setCursor(w/2 + 10, 162);
-        s_tft.print("(" AUTO_VERSION ")");
-
-        // Tagline (only if space permits)
-        if (h >= 240) {
-            s_tft.setTextColor(COLOR_DIM);
-            s_tft.setCursor(w/2 - 60, 185);
-            s_tft.print("Solo BTC Lottery Miner");
-
-            // Credit (GPL-3 attribution)
-            s_tft.setTextColor(COLOR_SPARK2);
-            s_tft.setCursor(w/2 - 57, 210);
-            s_tft.print("Based on SparkMiner");
-        }
-    #endif
+    // Tagline at the bottom — concise, professional.
+    if (h >= 240) {
+        s_tft.setTextColor(C_TAGLINE, COLOR_BG);
+        s_tft.drawString("BITCOIN LOTTERY MINER", w / 2, h - 36, 1);
+        s_tft.setTextColor(0x528A, COLOR_BG);
+        s_tft.drawString("built by Ameriuse", w / 2, h - 22, 1);
+    }
 
     delay(2000);
 
@@ -2307,140 +2282,119 @@ void display_hide_wifi_warning() {
 // ============================================================
 // Ameriuse brand mark — stylised "A" + blue arrow swoosh.
 //
-// Procedural draw so the firmware doesn't have to carry a converted PNG.
-// Captures the SPIRIT of the official logo:
-//   - bold white capital A with a horizontal crossbar
-//   - blue arrow that swoops from bottom-left up through the A and exits
-//     past the top-right with an arrowhead
-//   - mild circuit-trace dots flanking the figure
-// Pixel-perfect match isn't required; this is for the boot splash, the
-// welcome wizard, and the About screen.
+// Procedural draw, second iteration. v1 used fillTriangle for the A legs
+// and a 6-segment Bezier for the swoosh — both came out jagged and blocky
+// on the 240px TFT. v2 redraws every stroke as a stack of OFFSET single-
+// pixel drawLine() calls — Bresenham diagonals at one-pixel spacings
+// stack cleanly into a wide stroke without the staircase aliasing that
+// fillTriangle produces. The swoosh is now a 24-segment cubic Bezier so
+// the curve looks continuous rather than polygonal.
 //
-// Anti-aliasing trick: we draw each stroke 3 times with single-pixel
-// X/Y offsets so the diagonal edges look slightly thicker / less jagged.
+// Until a buyer-shippable PNG-to-RGB565 path is wired up, this is what
+// the boot splash, the welcome wizard, and the About screen all share.
 // ============================================================
 void display_draw_amerimine_logo(TFT_eSPI *tft, int cx, int cy, int size) {
     if (!tft) return;
-    if (size < 24) size = 24;
+    if (size < 30) size = 30;
 
     const int h        = size;
-    const int w        = (size * 85) / 100;       // ~0.85 aspect
+    const int w        = (size * 85) / 100;        // 0.85 aspect ratio
     const int halfW    = w / 2;
     const int halfH    = h / 2;
-    const int legThick = (size + 6) / 12;         // ~ size/12, min 2
-    const int swThick  = (size + 8) / 16;         // arrow thickness
+    const int legThick = (size / 14) | 1;          // odd → symmetric offsets
+    const int legHalf  = legThick / 2;
+    const int swThick  = (size / 18) | 1;
+    const int swHalf   = swThick / 2;
 
-    // Colours (rough match to the supplied logo PNG)
-    constexpr uint16_t C_A           = 0xFFFF;    // pure white
-    constexpr uint16_t C_ARROW_HI    = 0xC65F;    // pale cyan-blue (highlight)
-    constexpr uint16_t C_ARROW_MID   = 0x6CBF;    // azure body
-    constexpr uint16_t C_ARROW_LO    = 0x2C7F;    // deep blue (tail/head edges)
-    constexpr uint16_t C_TRACE       = 0x2A95;    // faint circuit dots
+    // Brand palette (matched to the supplied logo PNG)
+    constexpr uint16_t C_A         = 0xFFFF;       // pure white
+    constexpr uint16_t C_BLUE_HI   = 0xBDFF;       // pale cyan
+    constexpr uint16_t C_BLUE_MID  = 0x4C9F;       // azure body
+    constexpr uint16_t C_BLUE_LO   = 0x21FF;       // deep navy
 
-    // ---- decorative circuit dots (left side) ----
-    const int dotX = cx - halfW - size / 6;
-    for (int i = -1; i <= 1; i++) {
-        const int y = cy + i * (size / 6);
-        tft->fillCircle(dotX, y, 2, C_TRACE);
-        tft->drawFastHLine(dotX + 3, y, size / 10, C_TRACE);
-    }
-    // ---- decorative circuit dots (right side) ----
-    const int dotX2 = cx + halfW + size / 6;
-    for (int i = -1; i <= 1; i++) {
-        const int y = cy + i * (size / 6);
-        tft->fillCircle(dotX2, y, 2, C_TRACE);
-        tft->drawFastHLine(dotX2 - size / 10 - 3, y, size / 10, C_TRACE);
-    }
-
-    // ---- "A" left leg: a thick triangle for a clean bevelled stroke ----
-    {
-        const int xb = cx - halfW;        // base x
-        const int yb = cy + halfH;        // base y
-        const int xt = cx;                // top x (apex)
-        const int yt = cy - halfH;        // top y
-        // Two slightly offset triangles → thick stroke effect
-        tft->fillTriangle(xb,              yb,
-                          xb + legThick,   yb,
-                          xt - legThick/2, yt, C_A);
-        tft->fillTriangle(xb + legThick,   yb,
-                          xt - legThick/2, yt,
-                          xt + legThick/2, yt, C_A);
+    // ---- "A" left leg ----
+    // Stack of parallel Bresenham lines = clean wide stroke. The leg goes
+    // from (cx-halfW, cy+halfH) at the base to (cx, cy-halfH) at the apex.
+    // Offsetting along X gives a stroke perpendicular-ish to the diagonal
+    // — good enough for a near-vertical glyph stroke.
+    for (int i = -legHalf; i <= legHalf; i++) {
+        tft->drawLine(cx - halfW + i, cy + halfH,
+                      cx + i,         cy - halfH, C_A);
     }
     // ---- "A" right leg ----
-    {
-        const int xb = cx + halfW;
-        const int yb = cy + halfH;
-        const int xt = cx;
-        const int yt = cy - halfH;
-        tft->fillTriangle(xb,              yb,
-                          xb - legThick,   yb,
-                          xt + legThick/2, yt, C_A);
-        tft->fillTriangle(xb - legThick,   yb,
-                          xt + legThick/2, yt,
-                          xt - legThick/2, yt, C_A);
+    for (int i = -legHalf; i <= legHalf; i++) {
+        tft->drawLine(cx + halfW + i, cy + halfH,
+                      cx + i,         cy - halfH, C_A);
     }
-    // ---- Crossbar ----
+    // ---- Crossbar (just below visual centre, characteristic of the
+    //      brand mark) ----
     {
-        const int barY    = cy + h / 10;
-        const int barW    = w / 2;
-        const int barH    = legThick + 1;
-        tft->fillRect(cx - barW / 2, barY - barH / 2, barW, barH, C_A);
+        const int barY  = cy + h / 10;
+        const int barW  = (halfW * 4) / 7;
+        tft->fillRect(cx - barW, barY - legHalf, 2 * barW, legThick, C_A);
     }
 
-    // ---- Arrow swoosh: low-poly Bezier-like curve in 6 segments ----
-    // Control points chosen so the curve enters from below-left of the A,
-    // passes BEHIND the crossbar on its way up, and exits above the right
-    // leg with an arrowhead. We draw three colour bands (LO/MID/HI) for a
-    // subtle gradient.
+    // ---- Arrow swoosh: 24-segment cubic Bezier with thick brush ----
     {
-        const int n = 6;
-        const float t_step = 1.0f / (float)n;
-        // Bezier control points (approximation)
-        const float P0x = cx - halfW - size / 8;
-        const float P0y = cy + halfH + size / 12;
-        const float P1x = cx - halfW / 3;
-        const float P1y = cy + halfH / 4;
-        const float P2x = cx + halfW / 3;
-        const float P2y = cy - halfH / 4;
-        const float P3x = cx + halfW + size / 7;
-        const float P3y = cy - halfH - size / 12;
+        constexpr int n = 24;
+        // Bezier control points
+        const float P0x = cx - halfW - size * 0.10f;
+        const float P0y = cy + halfH + size * 0.05f;
+        const float P1x = cx - halfW * 0.30f;
+        const float P1y = cy + halfH * 0.55f;
+        const float P2x = cx + halfW * 0.40f;
+        const float P2y = cy - halfH * 0.45f;
+        const float P3x = cx + halfW + size * 0.10f;
+        const float P3y = cy - halfH - size * 0.04f;
 
-        int prevX = (int)P0x;
-        int prevY = (int)P0y;
+        int prevX = (int)(P0x + 0.5f);
+        int prevY = (int)(P0y + 0.5f);
         for (int i = 1; i <= n; i++) {
-            const float t  = i * t_step;
-            const float u  = 1.0f - t;
-            const float x  = u*u*u*P0x + 3*u*u*t*P1x + 3*u*t*t*P2x + t*t*t*P3x;
-            const float y  = u*u*u*P0y + 3*u*u*t*P1y + 3*u*t*t*P2y + t*t*t*P3y;
+            const float t = (float)i / (float)n;
+            const float u = 1.0f - t;
+            const float u3 = u * u * u;
+            const float u2t3 = 3.0f * u * u * t;
+            const float ut23 = 3.0f * u * t * t;
+            const float t3 = t * t * t;
+            const float x = u3*P0x + u2t3*P1x + ut23*P2x + t3*P3x;
+            const float y = u3*P0y + u2t3*P1y + ut23*P2y + t3*P3y;
             const int xx = (int)(x + 0.5f);
             const int yy = (int)(y + 0.5f);
 
-            // Three offset strokes for a faux-gradient thick line
+            // Gradient: deep navy at the tail, azure mid, pale cyan at the head.
+            uint16_t c;
+            if      (t < 0.33f) c = C_BLUE_LO;
+            else if (t < 0.66f) c = C_BLUE_MID;
+            else                c = C_BLUE_HI;
+
+            // Round brush via |dx|+|dy| <= radius — looks rounder than a
+            // square brush and the rasteriser handles the small diamond fine.
             for (int dx = -swThick; dx <= swThick; dx++) {
-                uint16_t c;
-                if (i <= 2)       c = C_ARROW_LO;
-                else if (i <= 4)  c = C_ARROW_MID;
-                else              c = C_ARROW_HI;
-                tft->drawLine(prevX + dx, prevY,
-                              xx + dx,    yy,    c);
-                tft->drawLine(prevX,      prevY + dx,
-                              xx,         yy + dx, c);
+                for (int dy = -swThick; dy <= swThick; dy++) {
+                    if (dx*dx + dy*dy <= swHalf*swHalf + swHalf + 1) {
+                        tft->drawLine(prevX + dx, prevY + dy,
+                                      xx    + dx, yy    + dy, c);
+                    }
+                }
             }
+
             prevX = xx;
             prevY = yy;
         }
 
-        // ---- Arrowhead at P3 ----
-        const int hx = (int)P3x;
-        const int hy = (int)P3y;
-        const int ah = swThick * 3;
-        // Pointing up-and-right roughly along the tangent.
-        tft->fillTriangle(hx,           hy,
-                          hx - ah,      hy + ah/2,
-                          hx - ah/2,    hy + ah,    C_ARROW_HI);
-        tft->fillTriangle(hx,           hy,
-                          hx - ah - 2,  hy + ah/2 - 2,
-                          hx - ah/2 - 1,hy + ah + 1, C_ARROW_MID);
+        // ---- Arrowhead at P3, pointed up-and-to-the-right ----
+        const int ax = (int)(P3x + 0.5f);
+        const int ay = (int)(P3y + 0.5f);
+        const int ah = (size * 2) / 11;
+        tft->fillTriangle(ax + ah,       ay - ah,         // tip (up-right)
+                          ax - ah / 3,   ay - ah / 4,     // upper barb
+                          ax + ah / 4,   ay + ah / 3,     // lower barb
+                          C_BLUE_HI);
+        // Inner shadow band for a touch of depth.
+        tft->fillTriangle(ax + ah - 2,   ay - ah + 2,
+                          ax - 1,        ay - ah / 5,
+                          ax + ah / 4,   ay + ah / 4,
+                          C_BLUE_MID);
     }
 }
 
