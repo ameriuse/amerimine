@@ -95,14 +95,12 @@ methods:
 
   Method A - Online (preferred):
     https://github.com/ameriuse/amerimine
-    [TODO: replace placeholder URL before first sale]
 
   Method B - Written request:
     Send a written request, including your order number and a postal
     address, to:
 
-        support@amerimine.example
-        [TODO: replace placeholder email before first sale]
+        support@ameriuse.com
 
     The maintainer will deliver the source code on a physical medium (USB
     stick or download link), at no charge other than the cost of physical
@@ -190,8 +188,7 @@ purposes only.
 
 For source code requests, license questions, or compliance issues:
 
-    support@amerimine.example
-    [TODO: replace placeholder email before first sale]
+    support@ameriuse.com
 
 For hardware support, returns, or refunds, contact the SELLER from whom
 you purchased the device. The firmware author is not involved in hardware

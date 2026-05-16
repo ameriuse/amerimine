@@ -8,6 +8,7 @@
 
 #include <Arduino.h>
 #include <math.h>
+#include <WiFi.h>                   // WiFi.macAddress() for the About screen serial
 #include <board_config.h>
 #include "display.h"
 #include "../config/nvs_config.h"   // for am_ops_stats_get + mining_persistence_t (P3.5)
@@ -1813,6 +1814,81 @@ static void drawBurnInScreen(const display_data_t *data) {
                      w / 2, h - 12, 1);
 }
 
+// Phase 6 — About screen. Required by GPL-3.0 §5(d): an interactive
+// program must display "Appropriate Legal Notices" (copyright + license +
+// no-warranty + how to view full license). This is that screen.
+//
+// Also serves as the "marketing badge" — buyer can show off the brand,
+// see the version they're on, scan the repo QR for source code, etc.
+static void drawAboutScreen(const display_data_t *data) {
+    s_tft.fillScreen(COLOR_BG);
+    const int w = s_tft.width();
+    const int h = s_tft.height();
+
+    constexpr uint16_t C_HDR_BG  = 0x10A4;
+    constexpr uint16_t C_RIM     = 0xAD60;
+    constexpr uint16_t C_LABEL_C = 0x8DD7;
+    constexpr uint16_t C_VALUE_C = 0xFFFF;
+    constexpr uint16_t C_BLUE    = 0x4C9F;
+
+    // Header band
+    s_tft.fillRect(0, 0, w, 22, C_HDR_BG);
+    s_tft.drawFastHLine(0, 21, w, C_RIM);
+    s_tft.setTextDatum(ML_DATUM);
+    s_tft.setTextColor(C_BLUE, C_HDR_BG);
+    s_tft.drawString("ABOUT", 8, 11, 2);
+    s_tft.setTextDatum(MR_DATUM);
+    s_tft.setTextColor(C_LABEL_C, C_HDR_BG);
+    {
+        char hdrVer[24];
+        snprintf(hdrVer, sizeof(hdrVer), "AmeriMine %s", AUTO_VERSION);
+        s_tft.drawString(hdrVer, w - 8, 11, 1);
+    }
+
+    // Brand mark on the left side, small
+    display_draw_amerimine_logo(&s_tft, 56, h/2 + 8, 60);
+
+    // Info column on the right
+    const int colX = 124;
+    int y = 36;
+
+    auto row = [&](const char *label, const char *value) {
+        s_tft.setTextDatum(ML_DATUM);
+        s_tft.setTextColor(C_LABEL_C, COLOR_BG);
+        s_tft.drawString(label, colX, y, 1);
+        s_tft.setTextColor(C_VALUE_C, COLOR_BG);
+        s_tft.drawString(value, colX, y + 11, 2);
+        y += 28;
+    };
+
+    // Build date — uses __DATE__ macro
+    row("FIRMWARE", AUTO_VERSION);
+    row("BUILD",    __DATE__);
+
+    // MAC suffix as the "serial number"
+    char macStr[16];
+    {
+        uint8_t mac[6];
+        WiFi.macAddress(mac);
+        snprintf(macStr, sizeof(macStr), "%02X%02X%02X",
+                 mac[3], mac[4], mac[5]);
+    }
+    row("SERIAL",   macStr);
+
+    // IP
+    row("IP",       (data->ipAddress && data->ipAddress[0]) ? data->ipAddress : "(no link)");
+
+    // License + repo footer band
+    s_tft.fillRect(0, h - 50, w, 50, 0x0841);
+    s_tft.drawFastHLine(0, h - 50, w, C_RIM);
+    s_tft.setTextDatum(MC_DATUM);
+    s_tft.setTextColor(C_BLUE, 0x0841);
+    s_tft.drawString("Open Source - GPL-3.0", w/2, h - 38, 2);
+    s_tft.setTextColor(C_LABEL_C, 0x0841);
+    s_tft.drawString("github.com/ameriuse/amerimine", w/2, h - 20, 1);
+    s_tft.drawString("Built by Ameriuse",             w/2, h - 8,  1);
+}
+
 static void drawClockScreen(const display_data_t *data) {
     int w = display_get_width();
     int h = display_get_height();
@@ -2112,6 +2188,12 @@ void display_update(const display_data_t *data) {
             // waste cycles.
             if (s_needsRedraw || statusChanged) {
                 drawBurnInScreen(data);
+            }
+            break;
+        case SCREEN_ABOUT:
+            // Phase 6: static About screen — only repaint on full redraw.
+            if (s_needsRedraw) {
+                drawAboutScreen(data);
             }
             break;
         default:

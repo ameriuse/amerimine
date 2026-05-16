@@ -40,6 +40,7 @@ extern "C" {
 #if defined(AMERIMINE_DEV_SERIAL_CFG)
 #include "dev/dev_serial_config.h"
 #endif
+#include "ota/ameri_ota.h"
 
 // Task handles
 TaskHandle_t miner0Task = NULL;
@@ -662,6 +663,24 @@ void setup() {
     // Initialize NVS configuration
     nvs_config_init();
 
+    // Phase 6: auto-generate the worker name as "amerimine-XXXX" from the
+    // last two bytes of the WiFi MAC, but only if the user hasn't already
+    // set one. Lets pool dashboards distinguish each unit on a multi-unit
+    // address without the buyer having to type a worker name during setup.
+    {
+        miner_config_t *cfg = nvs_config_get();
+        if (cfg->workerName[0] == '\0' ||
+            strcmp(cfg->workerName, "AmeriMine") == 0 ||
+            strcmp(cfg->workerName, "SparkMiner") == 0) {
+            uint8_t mac[6];
+            WiFi.macAddress(mac);
+            snprintf(cfg->workerName, sizeof(cfg->workerName),
+                     "amerimine-%02X%02X", mac[4], mac[5]);
+            nvs_config_save(cfg);
+            Serial.printf("[INIT] Auto-set worker name to %s\n", cfg->workerName);
+        }
+    }
+
     // Phase 3 P3.4: initialise operational-stats subsystem, bump reboot
     // counter, and force a save so the increment is durable even if we
     // crash before the 60 s heartbeat fires.
@@ -744,6 +763,13 @@ void setup() {
     wifi_manager_init();
     Serial.println("[INIT] Starting WiFi...");
     wifi_manager_start();
+
+    // Phase 5: arm OTA after WiFi is up. Per-device password (MAC-derived)
+    // means a stolen password from one shipped unit doesn't grant flashing
+    // rights to any other unit. mDNS hostname is "amerimine-XXXX.local".
+    if (WiFi.isConnected()) {
+        ameri_ota_setup();
+    }
 
     // Register WiFi event handlers (diagnostics + Phase 3 P3.2 reconnect state)
     WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {

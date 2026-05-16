@@ -1,6 +1,59 @@
 # Changelog
 
-All notable changes to SparkMiner will be documented in this file.
+All notable changes to AmeriMine will be documented in this file.
+
+## [v3.0.0] - 2026-05-16  — first commercial-release cut
+
+### Brand
+- Renamed NovaMiner / SparkMiner -> AmeriMine across every UI string,
+  source-file comment, NVS namespace, AP-SSID prefix, and worker name.
+- Upstream attribution preserved per GPL-3.0 5(b).
+- Boot splash + welcome screen + About screen render the Ameriuse logo
+  (PNG converted to RGB565 via `scripts/convert_logo.py`).
+
+### Setup
+- On-device touch keyboard wizard for WiFi SSID + password + BTC wallet.
+- `WALLET_PREFILL` developer default removed -- every shipped unit
+  requires the buyer to enter their own wallet on first boot.
+- Per-device AP password derived from MAC (was fixed `minebitcoin`).
+
+### Reliability
+- Mining-task watchdog with soft-reboot recovery.
+- WiFi auto-reconnect with exponential backoff (1/2/4/8/16/32/60 s).
+- Pool failover primary -> secondary after 60 s silence.
+- Crash-reason tracking via `esp_reset_reason()`.
+- NVS persistence for lifetime ops counters.
+- Battery-presence safety check.
+
+### Performance
+- Bluetooth controller disabled at boot.
+- `esp_wifi_set_ps(WIFI_PS_NONE)` explicit post-connect.
+- Display refresh stretched 1 s -> 2 s.
+- Field measurement: ~703 KH/s sustained over 5 d 13 h.
+
+### UI
+- Premium Glass mining screen with hero hashrate + sparkline + mascot.
+- Burn-In screen (5th in cycle): lifetime totals + last crash reason.
+- About screen (5th in cycle): brand mark + version + serial + license.
+
+### OTA (Phase 5)
+- ArduinoOTA over WiFi, mDNS `amerimine-XXXX.local`.
+
+### Legal / packaging
+- LICENSE with full copyright chain, NOTICES.md, LEGAL_NOTICES.txt,
+  MANIFEST.md, CONTRIBUTING.md, USER_MANUAL.md, QUICKSTART.md.
+
+### Tooling
+- `esp32-2432s028-prod` PlatformIO env.
+- `scripts/convert_logo.py` and `scripts/e2e_dev_test.py`.
+
+### Burn-in evidence (v3.0.0 dev unit)
+- 5 d 13 h continuous uptime
+- 48,902 / 49,070 = 99.66 % share acceptance
+- 703 KH/s sustained, 683 G total hashes
+- 0 unexpected reboots
+
+---
 
 ## [v2.9.3] - 2026-01-22
 

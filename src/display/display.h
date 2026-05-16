@@ -19,8 +19,9 @@
 #define SCREEN_CLOCK        2
 #endif
 #define SCREEN_BURNIN       3  // Phase 3 P3.5 — lifetime ops stats screen
-#define SCREEN_AP_CONFIG    4
-#define SCREEN_USER_COUNT   4  // Number of screens the single-click cycle visits
+#define SCREEN_ABOUT        4  // Phase 6 — brand / version / license / repo
+#define SCREEN_AP_CONFIG    5
+#define SCREEN_USER_COUNT   5  // Number of screens the single-click cycle visits
 
 // Display data structure
 // NOTE: Using fixed char arrays instead of Arduino String to prevent heap fragmentation

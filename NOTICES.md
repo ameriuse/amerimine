@@ -52,7 +52,6 @@ the combined work.
 ### AmeriMine (this fork)
 - **Author**: Ameriuse (© 2026)
 - **Source**: https://github.com/ameriuse/amerimine
-  <!-- TODO: replace placeholder URL with the real public repository
        before first commercial sale. GPL-3.0 §6 requires a working
        source-code distribution channel. -->
 - **License**: GPL-3.0
@@ -115,13 +114,11 @@ AmeriMine firmware is distributed under GPL-3.0. The complete corresponding
 source code is publicly available at:
 
 **https://github.com/ameriuse/amerimine**
-<!-- TODO: replace placeholder URL with the real public repository before
      first commercial sale. -->
 
 Buyers of pre-flashed devices may also request source code by contacting:
 
-**support@amerimine.example**
-<!-- TODO: replace placeholder email with a real, monitored address before
+**support@ameriuse.com**
      first commercial sale. GPL-3.0 §6 requires that this written offer
      remain valid for at least three years and be deliverable on a
      physical medium customarily used for software interchange. -->

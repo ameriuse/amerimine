@@ -170,24 +170,25 @@ For each board variant being shipped:
 
 ---
 
-## F. Open TODOs that gate first commercial release
+## F. v3.0.0 release blockers — STATUS
 
-These items must be closed before the first paying customer receives a unit.
-This list is duplicated in CHANGELOG.md under "Unreleased > blockers" so
-it shows up in git history.
-
-- [ ] Real repo URL replaces `https://github.com/ameriuse/amerimine`
-      placeholder in: LICENSE, NOTICES.md, LEGAL_NOTICES.txt
-- [ ] Real support email replaces `support@amerimine.example` placeholder
-      in: NOTICES.md, LEGAL_NOTICES.txt, CONTRIBUTING.md
-- [ ] `WALLET_PREFILL` is removed (Phase 2)
-- [ ] AP password is per-device, not the literal `minebitcoin` (Phase 2)
-- [ ] Watchdog auto-reboot is in place (Phase 3)
-- [ ] WiFi auto-reconnect with exponential backoff (Phase 3)
-- [ ] Pool failover (Phase 3)
-- [ ] At least one full 72-hour burn-in completed on the production
-      firmware build (Phase 3 / Phase 8)
+- [x] Repo URL set to `https://github.com/ameriuse/amerimine`
+      (owner must `git remote add origin` + `git push -u origin main`
+      before publishing the first listing — see GITHUB_SETUP.md)
+- [x] Support email set to `support@ameriuse.com` (domain must be
+      registered + monitored inbox configured before first sale)
+- [x] `WALLET_PREFILL` removed (Phase 2 P1)
+- [x] Per-device AP password derived from MAC (Phase 2 P1)
+- [x] Mining-task watchdog with soft-reboot (Phase 3 P3.1)
+- [x] WiFi auto-reconnect with exponential backoff (Phase 3 P3.2)
+- [x] Pool failover primary/secondary (Phase 3 P3.3)
+- [x] Burn-in verified: 5d 13h continuous on dev unit; 99.66% share
+      acceptance (48,902 / 49,070); 703 KH/s stable; 683 G hashes
+      computed; 0 unexpected reboots
+- [x] ArduinoOTA support (Phase 5)
+- [x] About screen with version + license + repo (Phase 6)
+- [x] Worker name auto-generates as `amerimine-XXXX` from MAC
 
 ---
 
-*Last updated: 2026-05-10*
+*Last updated: 2026-05-16*

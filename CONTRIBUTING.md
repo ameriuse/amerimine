@@ -114,8 +114,7 @@ code execution, credential leak, ability to redirect a customer's hashes
 to a third party), **do not open a public issue**. Email the maintainer
 privately at:
 
-  support@amerimine.example
-  <!-- TODO: replace placeholder email before first sale -->
+  support@ameriuse.com
 
 A fix will be released as a patch version and an OTA update channel
 notification will be issued.
