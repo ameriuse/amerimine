@@ -211,6 +211,19 @@ void display_show_pool_switch_notification(const char *fromUrl,
                                            const char *toUrl);
 
 /**
+ * Procedurally render the Ameriuse brand mark — a stylised "A" cut by
+ * a blue arrow swoosh — at (cx, cy) with overall height = size pixels.
+ * Used on the boot splash, the welcome wizard, and the About screen so
+ * we don't need to ship a pre-converted PNG. Width is roughly 0.85 * size.
+ * @param tft    TFT instance (caller provides — works in either rotation)
+ * @param cx     centre x of the logo
+ * @param cy     centre y of the logo
+ * @param size   overall height in pixels (60-120 looks best)
+ */
+class TFT_eSPI;
+void display_draw_amerimine_logo(TFT_eSPI *tft, int cx, int cy, int size);
+
+/**
  * Turn off display backlight (screen timeout)
  */
 void display_set_backlight_off();

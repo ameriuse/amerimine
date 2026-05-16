@@ -401,27 +401,31 @@ void renderWalletErrorScreen(TFT_eSPI* tft, const char* attempted) {
 void renderWelcome(TFT_eSPI* tft) {
     tft->fillScreen(C_BG);
     drawHeader(tft, "Welcome to AmeriMine");
-    drawCenteredText(tft, "First-time setup", 50, C_DIM, 2);
-    drawCenteredText(tft, "Tap to begin:", 80, C_FG, 2);
 
-    drawCenteredText(tft, "1.", 130, C_ACCENT, 4);
-    tft->setTextDatum(ML_DATUM);
-    tft->setTextColor(C_FG, C_BG);
-    tft->drawString("Pick WiFi network", 60, 130, 2);
+    // Ameriuse brand mark — procedural draw via the public display API so the
+    // boot splash, this welcome screen, and the About screen all share one
+    // implementation.
+    display_draw_amerimine_logo(tft, kScreenW / 2, 90, 80);
 
-    drawCenteredText(tft, "2.", 170, C_ACCENT, 4);
-    tft->setTextColor(C_FG, C_BG);
-    tft->drawString("Type WiFi password", 60, 170, 2);
+    // Sub-heading
+    drawCenteredText(tft, "First-time setup",   158, C_DIM, 2);
+    drawCenteredText(tft, "Three quick steps:", 180, C_FG,  2);
 
-    drawCenteredText(tft, "3.", 210, C_ACCENT, 4);
-    tft->setTextColor(C_FG, C_BG);
-    tft->drawString("Type BTC wallet address", 60, 210, 2);
+    // Numbered steps — centred so they fit in 240 px portrait without
+    // clipping. Previous layout used ML_DATUM at x=60 which pushed the long
+    // "Type BTC wallet address" past the right edge AND collided with the
+    // big "1." digit centred at screen midpoint.
+    tft->setTextDatum(MC_DATUM);
+    tft->setTextColor(C_ACCENT, C_BG);
+    tft->drawString("1.  Pick WiFi network",   kScreenW / 2, 210, 2);
+    tft->drawString("2.  Enter WiFi password", kScreenW / 2, 230, 2);
+    tft->drawString("3.  Enter BTC wallet",    kScreenW / 2, 250, 2);
 
-    drawButton(tft, 40, 260, 160, 50, "START SETUP", C_ACCENT);
+    drawButton(tft, 40, 275, 160, 38, "START SETUP", C_ACCENT);
 
     while (true) {
         int x, y;
-        if (readTap(x, y) && y >= 260 && y <= 310) return;
+        if (readTap(x, y) && y >= 275 && y <= 313) return;
         delay(20);
     }
 }

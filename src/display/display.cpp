@@ -1043,7 +1043,8 @@ static void drawMiningScreen(const display_data_t *data) {
     // Cell 1: Total session hashes (NOT Best Diff — that's already in the BDIF tile).
     // Cell 3: Prefer Pool Hash > Net Hash; never falls back to miner hashrate
     //         (which would duplicate the giant hero number above).
-    // Cell 4: IP on top, "v2.9.5" badge underneath.
+    // Cell 4: IP on top, version badge underneath (from AUTO_VERSION build flag,
+    // so it tracks whatever tag platformio.ini was built against, not a literal).
     constexpr int c0x = 0,   c0w = 84;
     constexpr int c1x = 84,  c1w = 44;
     constexpr int c2x = 128, c2w = 96;
@@ -1058,7 +1059,7 @@ static void drawMiningScreen(const display_data_t *data) {
         drawFitString("Total Hashes", c0x + c0w/2, ftY + 38, c0w - 6, 1, MC_DATUM, C_LABEL,    C_TOPBAR_BOT);
         drawFitString("Workers",      c1x + c1w/2, ftY + 38, c1w - 6, 1, MC_DATUM, C_LABEL,    C_TOPBAR_BOT);
         // (Pool/Net Hash label is dynamic — drawn below)
-        drawFitString("v2.9.5",       c3x + c3w/2, ftY + 38, c3w - 6, 1, MC_DATUM, C_RIM_BRIGHT, C_TOPBAR_BOT);
+        drawFitString(AUTO_VERSION,   c3x + c3w/2, ftY + 38, c3w - 6, 1, MC_DATUM, C_RIM_BRIGHT, C_TOPBAR_BOT);
     }
 
     // Cell 1: Total session hashes — formatted with K/M/G/T suffix
@@ -1677,7 +1678,11 @@ static void drawBurnInScreen(const display_data_t *data) {
     s_tft.drawString("BURN-IN STATS", 8, 11, 2);
     s_tft.setTextDatum(MR_DATUM);
     s_tft.setTextColor(C_LABEL, C_HDR_BG);
-    s_tft.drawString("AmeriMine v2.9.5", w - 8, 11, 1);
+    {
+        char hdrVer[32];
+        snprintf(hdrVer, sizeof(hdrVer), "AmeriMine %s", AUTO_VERSION);
+        s_tft.drawString(hdrVer, w - 8, 11, 1);
+    }
 
     mining_persistence_t *lifetime = nvs_stats_get();
     am_ops_stats_t       *ops      = am_ops_stats_get();
@@ -2297,6 +2302,146 @@ void display_hide_wifi_warning() {
     display_set_modal_pause(false);
     display_redraw();  // forces s_needsRedraw = true so the mining screen
                        // repaints fully on the next monitor tick
+}
+
+// ============================================================
+// Ameriuse brand mark — stylised "A" + blue arrow swoosh.
+//
+// Procedural draw so the firmware doesn't have to carry a converted PNG.
+// Captures the SPIRIT of the official logo:
+//   - bold white capital A with a horizontal crossbar
+//   - blue arrow that swoops from bottom-left up through the A and exits
+//     past the top-right with an arrowhead
+//   - mild circuit-trace dots flanking the figure
+// Pixel-perfect match isn't required; this is for the boot splash, the
+// welcome wizard, and the About screen.
+//
+// Anti-aliasing trick: we draw each stroke 3 times with single-pixel
+// X/Y offsets so the diagonal edges look slightly thicker / less jagged.
+// ============================================================
+void display_draw_amerimine_logo(TFT_eSPI *tft, int cx, int cy, int size) {
+    if (!tft) return;
+    if (size < 24) size = 24;
+
+    const int h        = size;
+    const int w        = (size * 85) / 100;       // ~0.85 aspect
+    const int halfW    = w / 2;
+    const int halfH    = h / 2;
+    const int legThick = (size + 6) / 12;         // ~ size/12, min 2
+    const int swThick  = (size + 8) / 16;         // arrow thickness
+
+    // Colours (rough match to the supplied logo PNG)
+    constexpr uint16_t C_A           = 0xFFFF;    // pure white
+    constexpr uint16_t C_ARROW_HI    = 0xC65F;    // pale cyan-blue (highlight)
+    constexpr uint16_t C_ARROW_MID   = 0x6CBF;    // azure body
+    constexpr uint16_t C_ARROW_LO    = 0x2C7F;    // deep blue (tail/head edges)
+    constexpr uint16_t C_TRACE       = 0x2A95;    // faint circuit dots
+
+    // ---- decorative circuit dots (left side) ----
+    const int dotX = cx - halfW - size / 6;
+    for (int i = -1; i <= 1; i++) {
+        const int y = cy + i * (size / 6);
+        tft->fillCircle(dotX, y, 2, C_TRACE);
+        tft->drawFastHLine(dotX + 3, y, size / 10, C_TRACE);
+    }
+    // ---- decorative circuit dots (right side) ----
+    const int dotX2 = cx + halfW + size / 6;
+    for (int i = -1; i <= 1; i++) {
+        const int y = cy + i * (size / 6);
+        tft->fillCircle(dotX2, y, 2, C_TRACE);
+        tft->drawFastHLine(dotX2 - size / 10 - 3, y, size / 10, C_TRACE);
+    }
+
+    // ---- "A" left leg: a thick triangle for a clean bevelled stroke ----
+    {
+        const int xb = cx - halfW;        // base x
+        const int yb = cy + halfH;        // base y
+        const int xt = cx;                // top x (apex)
+        const int yt = cy - halfH;        // top y
+        // Two slightly offset triangles → thick stroke effect
+        tft->fillTriangle(xb,              yb,
+                          xb + legThick,   yb,
+                          xt - legThick/2, yt, C_A);
+        tft->fillTriangle(xb + legThick,   yb,
+                          xt - legThick/2, yt,
+                          xt + legThick/2, yt, C_A);
+    }
+    // ---- "A" right leg ----
+    {
+        const int xb = cx + halfW;
+        const int yb = cy + halfH;
+        const int xt = cx;
+        const int yt = cy - halfH;
+        tft->fillTriangle(xb,              yb,
+                          xb - legThick,   yb,
+                          xt + legThick/2, yt, C_A);
+        tft->fillTriangle(xb - legThick,   yb,
+                          xt + legThick/2, yt,
+                          xt - legThick/2, yt, C_A);
+    }
+    // ---- Crossbar ----
+    {
+        const int barY    = cy + h / 10;
+        const int barW    = w / 2;
+        const int barH    = legThick + 1;
+        tft->fillRect(cx - barW / 2, barY - barH / 2, barW, barH, C_A);
+    }
+
+    // ---- Arrow swoosh: low-poly Bezier-like curve in 6 segments ----
+    // Control points chosen so the curve enters from below-left of the A,
+    // passes BEHIND the crossbar on its way up, and exits above the right
+    // leg with an arrowhead. We draw three colour bands (LO/MID/HI) for a
+    // subtle gradient.
+    {
+        const int n = 6;
+        const float t_step = 1.0f / (float)n;
+        // Bezier control points (approximation)
+        const float P0x = cx - halfW - size / 8;
+        const float P0y = cy + halfH + size / 12;
+        const float P1x = cx - halfW / 3;
+        const float P1y = cy + halfH / 4;
+        const float P2x = cx + halfW / 3;
+        const float P2y = cy - halfH / 4;
+        const float P3x = cx + halfW + size / 7;
+        const float P3y = cy - halfH - size / 12;
+
+        int prevX = (int)P0x;
+        int prevY = (int)P0y;
+        for (int i = 1; i <= n; i++) {
+            const float t  = i * t_step;
+            const float u  = 1.0f - t;
+            const float x  = u*u*u*P0x + 3*u*u*t*P1x + 3*u*t*t*P2x + t*t*t*P3x;
+            const float y  = u*u*u*P0y + 3*u*u*t*P1y + 3*u*t*t*P2y + t*t*t*P3y;
+            const int xx = (int)(x + 0.5f);
+            const int yy = (int)(y + 0.5f);
+
+            // Three offset strokes for a faux-gradient thick line
+            for (int dx = -swThick; dx <= swThick; dx++) {
+                uint16_t c;
+                if (i <= 2)       c = C_ARROW_LO;
+                else if (i <= 4)  c = C_ARROW_MID;
+                else              c = C_ARROW_HI;
+                tft->drawLine(prevX + dx, prevY,
+                              xx + dx,    yy,    c);
+                tft->drawLine(prevX,      prevY + dx,
+                              xx,         yy + dx, c);
+            }
+            prevX = xx;
+            prevY = yy;
+        }
+
+        // ---- Arrowhead at P3 ----
+        const int hx = (int)P3x;
+        const int hy = (int)P3y;
+        const int ah = swThick * 3;
+        // Pointing up-and-right roughly along the tangent.
+        tft->fillTriangle(hx,           hy,
+                          hx - ah,      hy + ah/2,
+                          hx - ah/2,    hy + ah,    C_ARROW_HI);
+        tft->fillTriangle(hx,           hy,
+                          hx - ah - 2,  hy + ah/2 - 2,
+                          hx - ah/2 - 1,hy + ah + 1, C_ARROW_MID);
+    }
 }
 
 void display_show_battery_warning(float v_bat) {
