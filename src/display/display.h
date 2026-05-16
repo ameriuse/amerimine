@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Display Driver
+ * AmeriMine - Display Driver
  * TFT display support for CYD (Cheap Yellow Display) boards
  *
  * Based on BitsyMiner by Justin Williams (GPL v3)

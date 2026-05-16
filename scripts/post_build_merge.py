@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Post-build script for SparkMiner firmware merging
+Post-build script for AmeriMine firmware merging
 Detects ESP32 type and creates factory + update firmware files
 """
 

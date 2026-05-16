@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Flash SparkMiner firmware to ESP32-2432S028-2USB board
+    Flash AmeriMine firmware to ESP32-2432S028-2USB board
 
 .DESCRIPTION
     Builds (optional) and flashes firmware to CYD 2-USB board, then opens serial monitor.
@@ -44,7 +44,7 @@ $BAUD = 115200
 function Write-Header {
     Write-Host ""
     Write-Host "============================================================" -ForegroundColor Cyan
-    Write-Host "  SparkMiner Flash Tool - $ENV" -ForegroundColor Cyan
+    Write-Host "  AmeriMine Flash Tool - $ENV" -ForegroundColor Cyan
     Write-Host "============================================================" -ForegroundColor Cyan
     Write-Host ""
 }

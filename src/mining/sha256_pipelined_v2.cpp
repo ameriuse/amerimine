@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Optimized Pipelined SHA-256 Assembly v2 for ESP32
+ * AmeriMine - Optimized Pipelined SHA-256 Assembly v2 for ESP32
  *
  * Optimizations over v1:
  * 1. Unrolled zero loop - eliminates loop overhead (~20 cycles saved)

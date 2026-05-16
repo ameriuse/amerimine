@@ -1,5 +1,5 @@
 // On-screen touch keyboard implementation.
-// Originally authored for SmartCAN Pro by Ameriuse; ported into NovaMiner
+// Originally authored for SmartCAN Pro by Ameriuse; ported into AmeriMine
 // (GPL-3) with permission of the author.
 
 #include "keyboard.h"
@@ -35,7 +35,7 @@ constexpr uint16_t C_BUF_BG  = 0x18C3;
 constexpr uint16_t C_BUF_FG  = TFT_WHITE;
 constexpr uint16_t C_KEY_BG  = 0x2104;
 constexpr uint16_t C_KEY_FG  = TFT_WHITE;
-constexpr uint16_t C_KEY_BDR = 0x05A0;   // emerald (NovaMiner brand) instead of cyan
+constexpr uint16_t C_KEY_BDR = 0x05A0;   // emerald (AmeriMine brand) instead of cyan
 constexpr uint16_t C_CTRL_BG = 0x31A6;
 constexpr uint16_t C_HI_BG   = 0x05A0;   // emerald highlight
 constexpr uint16_t C_X_FG    = TFT_RED;

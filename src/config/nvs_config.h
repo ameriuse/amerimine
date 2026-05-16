@@ -1,5 +1,5 @@
 /*
- * SparkMiner - NVS Configuration
+ * AmeriMine - NVS Configuration
  * Persistent settings storage using ESP32 NVS
  *
  * Based on BitsyMiner by Justin Williams (GPL v3)
@@ -160,10 +160,10 @@ void nvs_stats_update(uint64_t currentHashes, uint32_t currentShares,
                       double bestDiff);
 
 // ============================================================
-// NovaMiner Operational Stats (Phase 3 P3.4)
+// AmeriMine Operational Stats (Phase 3 P3.4)
 // ============================================================
-// Stored in a SEPARATE NVS namespace ("novaminer_stats") from the legacy
-// mining_persistence_t (which lives in "sparkminer" and stores hash/share/
+// Stored in a SEPARATE NVS namespace ("amerimine_stats") from the legacy
+// mining_persistence_t (which lives in "amerimine" and stores hash/share/
 // uptime/best-diff counters). This struct only holds fields the legacy
 // store does NOT have — reboots / watchdog recoveries / WiFi disconnects /
 // pool switches / max temperature / first-boot timestamp / crash reason.
@@ -171,8 +171,8 @@ void nvs_stats_update(uint64_t currentHashes, uint32_t currentShares,
 // Burn-in screen aggregates both namespaces; do not duplicate the legacy
 // fields here.
 
-#define NM_OPS_STATS_MAGIC 0x4E4D5354  // "NMST"
-#define NM_OPS_CRASH_REASON_LEN 32
+#define AM_OPS_STATS_MAGIC 0x4E4D5354  // "NMST"
+#define AM_OPS_CRASH_REASON_LEN 32
 
 typedef struct __attribute__((packed)) {
     uint16_t totalReboots;              // Counts every boot (sessionCount mirror — handy here too)
@@ -182,41 +182,41 @@ typedef struct __attribute__((packed)) {
     uint8_t  maxTempCelsiusSeen;        // High-water mark for chip temperature
     uint8_t  _pad[3];                   // align next field to 4 bytes
     uint32_t firstBootTimestamp;        // Unix epoch of very first boot (0 if NTP wasn't ready yet)
-    char     lastCrashReason[NM_OPS_CRASH_REASON_LEN];
+    char     lastCrashReason[AM_OPS_CRASH_REASON_LEN];
     uint32_t magic;
     uint32_t checksum;
-} nm_ops_stats_t;
+} am_ops_stats_t;
 
 /** Initialize operational-stats subsystem. Loads from NVS (or zeros). */
-void nm_ops_stats_init();
+void am_ops_stats_init();
 
 /** Get pointer to cached operational stats (always valid after init). */
-nm_ops_stats_t* nm_ops_stats_get();
+am_ops_stats_t* am_ops_stats_get();
 
 /** Force a save to NVS now. Returns true on success. */
-bool nm_ops_stats_save();
+bool am_ops_stats_save();
 
 /** Returns true and clears the flag if the cached struct has changed since
  *  the last successful save. Used by the periodic-save tick. */
-bool nm_ops_stats_take_dirty();
+bool am_ops_stats_take_dirty();
 
 /** Increment counter helpers. Each marks the cache as dirty. */
-void nm_ops_stats_inc_reboots();
-void nm_ops_stats_inc_watchdog_recoveries();
-void nm_ops_stats_inc_wifi_disconnects();
-void nm_ops_stats_inc_pool_switches();
+void am_ops_stats_inc_reboots();
+void am_ops_stats_inc_watchdog_recoveries();
+void am_ops_stats_inc_wifi_disconnects();
+void am_ops_stats_inc_pool_switches();
 
 /** Update the chip-temperature high-water mark. */
-void nm_ops_stats_update_max_temp(uint8_t tempC);
+void am_ops_stats_update_max_temp(uint8_t tempC);
 
-/** Set the last-crash-reason string (truncated to NM_OPS_CRASH_REASON_LEN-1). */
-void nm_ops_stats_set_crash_reason(const char *reason);
+/** Set the last-crash-reason string (truncated to AM_OPS_CRASH_REASON_LEN-1). */
+void am_ops_stats_set_crash_reason(const char *reason);
 
 /** Set first_boot_timestamp ONLY if it is still zero. */
-void nm_ops_stats_set_first_boot_timestamp_if_unset(uint32_t epoch);
+void am_ops_stats_set_first_boot_timestamp_if_unset(uint32_t epoch);
 
 /** Wipe the entire ops-stats namespace. Used by the burn-in "Reset Stats"
  *  button before shipping a unit to its buyer. */
-void nm_ops_stats_factory_reset();
+void am_ops_stats_factory_reset();
 
 #endif // NVS_CONFIG_H

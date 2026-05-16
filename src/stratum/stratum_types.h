@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Stratum Protocol Types
+ * AmeriMine - Stratum Protocol Types
  * Data structures for Stratum mining protocol
  *
  * Based on BitsyMiner by Justin Williams (GPL v3)

@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Display Manager
+ * AmeriMine - Display Manager
  * Routes display calls to the active driver (TFT, LED, or Serial)
  *
  * GPL v3 License

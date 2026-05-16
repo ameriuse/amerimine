@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Pipelined SHA-256 Assembly Implementation
+ * AmeriMine - Pipelined SHA-256 Assembly Implementation
  *
  * Ported from BitsyMiner by Justin Williams (GPL v3)
  *

@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Display Driver Interface
+ * AmeriMine - Display Driver Interface
  * Abstract interface for pluggable display drivers
  *
  * Supports: TFT (CYD, T-Display), LED (headless), Serial (fallback)

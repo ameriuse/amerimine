@@ -1,5 +1,5 @@
 /*
- * SparkMiner - WiFi Manager Implementation
+ * AmeriMine - WiFi Manager Implementation
  * Captive portal for WiFi and pool configuration
  */
 
@@ -19,7 +19,7 @@ static bool s_portalRunning = false;
 static char s_ipAddress[16] = "0.0.0.0";
 
 // Per-device AP credentials, derived from the WiFi MAC.
-//   SSID:     "NovaMiner-AABB"    (4 hex chars from mac[4..5], uppercase)
+//   SSID:     "AmeriMine-AABB"    (4 hex chars from mac[4..5], uppercase)
 //   Password: "nova" + "aabbcc"   (6 hex chars from mac[3..5], lowercase)
 // Computed once at first use and cached. Replaces the legacy fixed
 // AP_PASSWORD literal — see board_config.h for rationale.

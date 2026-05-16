@@ -1,5 +1,5 @@
 /*
- * SparkMiner - WiFi Manager
+ * AmeriMine - WiFi Manager
  * Captive portal for WiFi and pool configuration
  *
  * Uses WiFiManager library for initial setup

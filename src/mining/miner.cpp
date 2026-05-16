@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Mining Core Implementation
+ * AmeriMine - Mining Core Implementation
  * Based on BitsyMiner by Justin Williams (GPL v3)
  *
  * Optimized Bitcoin mining for ESP32 with:

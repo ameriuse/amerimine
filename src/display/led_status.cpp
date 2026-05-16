@@ -1,5 +1,5 @@
 /*
- * SparkMiner - LED Status Driver Implementation
+ * AmeriMine - LED Status Driver Implementation
  * Visual feedback via RGB LED for headless builds
  *
  * GPL v3 License

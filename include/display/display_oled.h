@@ -1,5 +1,5 @@
 /*
- * SparkMiner - OLED Display Driver Header
+ * AmeriMine - OLED Display Driver Header
  * U8g2-based driver for small monochrome OLED displays
  *
  * Supported displays:

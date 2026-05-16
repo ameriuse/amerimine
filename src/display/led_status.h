@@ -1,5 +1,5 @@
 /*
- * SparkMiner - LED Status Driver
+ * AmeriMine - LED Status Driver
  * Visual feedback via RGB LED for headless builds
  *
  * Provides mining status indication through LED color and pulse patterns:

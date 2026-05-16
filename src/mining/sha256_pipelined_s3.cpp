@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Pipelined SHA-256 Assembly Implementation for ESP32-S3
+ * AmeriMine - Pipelined SHA-256 Assembly Implementation for ESP32-S3
  *
  * Ported from ESP32 implementation, adapted for S3 register layout.
  * Uses inline Xtensa LX7 assembly to pipeline SHA operations.

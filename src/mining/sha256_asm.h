@@ -14,11 +14,11 @@ extern "C" {
 /**
  * Pipelined mining loop using optimized Xtensa assembly.
  *
- * @SparkMiner\.pio\libdeps\esp32-s3-mini\WiFiManager\examples\ParamsChildClass\ParamsChildClass.ino sha_base       SHA_TEXT_BASE register address
- * @SparkMiner\.pio\libdeps\esp32-s3-mini\WiFiManager\examples\ParamsChildClass\ParamsChildClass.ino header_swapped Pre-byteswapped 80-byte header
- * @SparkMiner\.pio\libdeps\esp32-s3-mini\WiFiManager\examples\ParamsChildClass\ParamsChildClass.ino nonce_ptr      Pointer to nonce (updated)
- * @SparkMiner\.pio\libdeps\esp32-s3-mini\WiFiManager\examples\ParamsChildClass\ParamsChildClass.ino hash_count_ptr Pointer to hash counter
- * @SparkMiner\.pio\libdeps\esp32-s3-mini\WiFiManager\examples\ParamsChildClass\ParamsChildClass.ino mining_flag    Pointer to mining active flag
+ * @AmeriMine\.pio\libdeps\esp32-s3-mini\WiFiManager\examples\ParamsChildClass\ParamsChildClass.ino sha_base       SHA_TEXT_BASE register address
+ * @AmeriMine\.pio\libdeps\esp32-s3-mini\WiFiManager\examples\ParamsChildClass\ParamsChildClass.ino header_swapped Pre-byteswapped 80-byte header
+ * @AmeriMine\.pio\libdeps\esp32-s3-mini\WiFiManager\examples\ParamsChildClass\ParamsChildClass.ino nonce_ptr      Pointer to nonce (updated)
+ * @AmeriMine\.pio\libdeps\esp32-s3-mini\WiFiManager\examples\ParamsChildClass\ParamsChildClass.ino hash_count_ptr Pointer to hash counter
+ * @AmeriMine\.pio\libdeps\esp32-s3-mini\WiFiManager\examples\ParamsChildClass\ParamsChildClass.ino mining_flag    Pointer to mining active flag
  *
  * @return true if potential share found (16-bit early reject passed)
  */

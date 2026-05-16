@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Monitor Task
+ * AmeriMine - Monitor Task
  * Coordinates display updates and live stats fetching
  */
 

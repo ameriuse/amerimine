@@ -6,7 +6,7 @@
   "pool_port": 21496,
   "wallet": "bc1qYourBitcoinAddressHere",
   "pool_password": "x",
-  "worker_name": "SparkMiner",
+  "worker_name": "AmeriMine",
 
   "backup_pool_url": "",
   "backup_pool_port": 3333,

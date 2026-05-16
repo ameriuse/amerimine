@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Monitor Task Implementation
+ * AmeriMine - Monitor Task Implementation
  * Coordinates display updates and live stats fetching
  */
 
@@ -414,14 +414,14 @@ void monitor_task(void *param) {
         // flash at all.
         if (now - s_lastOpsStatsSave >= OPS_STATS_SAVE_MS) {
             s_lastOpsStatsSave = now;
-            if (nm_ops_stats_take_dirty()) {
-                nm_ops_stats_save();
+            if (am_ops_stats_take_dirty()) {
+                am_ops_stats_save();
             }
             // Late-bound first-boot timestamp: NTP usually isn't ready at
             // boot, so we keep trying every 60 s until it sticks.
             time_t nowEpoch = time(nullptr);
             if (nowEpoch > 1700000000) {
-                nm_ops_stats_set_first_boot_timestamp_if_unset((uint32_t)nowEpoch);
+                am_ops_stats_set_first_boot_timestamp_if_unset((uint32_t)nowEpoch);
             }
         }
 

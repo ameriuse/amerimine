@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Optimized Pipelined SHA-256 Assembly v3 for ESP32
+ * AmeriMine - Optimized Pipelined SHA-256 Assembly v3 for ESP32
  *
  * Same as v2 - register caching optimization was not achievable due to
  * Xtensa register pressure constraints. The SHA hardware latency is the

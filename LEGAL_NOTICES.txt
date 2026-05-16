@@ -1,10 +1,10 @@
 ================================================================================
-                          NovaMiner - Legal Notices
+                          AmeriMine - Legal Notices
                   Open Source Firmware License & Attribution
                             Document Date: 2026-05-10
 ================================================================================
 
-This printed notice accompanies a device pre-flashed with NovaMiner open-
+This printed notice accompanies a device pre-flashed with AmeriMine open-
 source firmware. It is provided to satisfy the source-code-distribution and
 attribution requirements of the GNU General Public License v3.0 (GPL-3.0)
 and the licenses of bundled third-party libraries.
@@ -18,7 +18,7 @@ wish to inspect, modify, or rebuild the firmware running on your hardware.
 --------------------------------------------------------------------------------
 
 You purchased a hardware device (an ESP32-based development board with a
-display, packaged as a Bitcoin solo-miner toy) pre-flashed with NovaMiner
+display, packaged as a Bitcoin solo-miner toy) pre-flashed with AmeriMine
 firmware version 2.9.5 or later.
 
 The HARDWARE was purchased from the seller named on your order receipt.
@@ -35,9 +35,9 @@ below for details.
 2. COPYRIGHT HOLDERS
 --------------------------------------------------------------------------------
 
-NovaMiner is a derivative work. The complete copyright chain is:
+AmeriMine is a derivative work. The complete copyright chain is:
 
-    Copyright (C) 2026       Ameriuse           - NovaMiner fork
+    Copyright (C) 2026       Ameriuse           - AmeriMine fork
     Copyright (C) 2025-2026  Sneeze             - SparkMiner base
     Copyright (C) 2023-2024  Justin Williams    - BitsyMiner SHA core
     Copyright (C) 2023       Bitmaker           - NerdMiner_v2
@@ -80,7 +80,7 @@ FreeType Credit (required by FTL license):
 "ESP32" and "ESP-IDF" are trademarks of Espressif Systems (Shanghai) Co.,Ltd.
 "Arduino" is a trademark of Arduino S.A.
 
-NovaMiner is NOT affiliated with or endorsed by Espressif, Arduino, or any
+AmeriMine is NOT affiliated with or endorsed by Espressif, Arduino, or any
 mining-pool operator whose default address may be configured in this
 firmware.
 
@@ -94,14 +94,14 @@ firmware running on your device. You may obtain it by either of these two
 methods:
 
   Method A - Online (preferred):
-    https://github.com/ameriuse/novaminer
+    https://github.com/ameriuse/amerimine
     [TODO: replace placeholder URL before first sale]
 
   Method B - Written request:
     Send a written request, including your order number and a postal
     address, to:
 
-        support@novaminer.example
+        support@amerimine.example
         [TODO: replace placeholder email before first sale]
 
     The maintainer will deliver the source code on a physical medium (USB
@@ -168,12 +168,12 @@ re-flashed the firmware - check your seller's policy.
 8. DISCLAIMER OF WARRANTY
 --------------------------------------------------------------------------------
 
-NovaMiner firmware is provided "AS IS" without warranty of any kind,
+AmeriMine firmware is provided "AS IS" without warranty of any kind,
 express or implied. Sellers of pre-flashed devices are responsible for
 their own warranty and return policies, which are SEPARATE from this
 firmware license.
 
-Bitcoin mining via NovaMiner is a LOTTERY-BASED EDUCATIONAL ACTIVITY.
+Bitcoin mining via AmeriMine is a LOTTERY-BASED EDUCATIONAL ACTIVITY.
 No expectation of profit or block discovery is implied or guaranteed.
 
 You should be aware that this device is NOT economically viable for
@@ -190,7 +190,7 @@ purposes only.
 
 For source code requests, license questions, or compliance issues:
 
-    support@novaminer.example
+    support@amerimine.example
     [TODO: replace placeholder email before first sale]
 
 For hardware support, returns, or refunds, contact the SELLER from whom
@@ -199,7 +199,7 @@ fulfilment.
 
 
 ================================================================================
-                  End of NovaMiner Legal Notices document
+                  End of AmeriMine Legal Notices document
             This document is itself licensed under CC0 (public domain)
         so it may be reproduced and shipped with derivative hardware.
 ================================================================================

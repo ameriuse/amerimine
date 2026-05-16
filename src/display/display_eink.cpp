@@ -1,5 +1,5 @@
 /*
- * SparkMiner - E-Ink Display Driver Implementation
+ * AmeriMine - E-Ink Display Driver Implementation
  * U8g2-based driver for monochrome e-ink displays
  *
  * GPL v3 License
@@ -334,8 +334,8 @@ void eink_display_show_ap_config(const char *ssid, const char *password, const c
 void eink_display_show_boot() {
     clearFullScreen();
 
-    // Center "SparkMiner" title, version below
-    const char *title = "SparkMiner";
+    // Center "AmeriMine" title, version below
+    const char *title = "AmeriMine";
     const char *version = AUTO_VERSION;
     uint16_t w; 
 

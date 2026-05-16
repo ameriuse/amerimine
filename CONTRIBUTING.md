@@ -1,6 +1,6 @@
-# Contributing to NovaMiner
+# Contributing to AmeriMine
 
-Thanks for your interest in NovaMiner! This is a small open-source project
+Thanks for your interest in AmeriMine! This is a small open-source project
 maintained alongside commercial sales of pre-flashed devices. Contributions
 of bug fixes, board ports, translations, and documentation improvements are
 welcome.
@@ -9,12 +9,12 @@ welcome.
 
 ## License of contributions
 
-NovaMiner is licensed under **GPL-3.0** (see [LICENSE](LICENSE)). By
+AmeriMine is licensed under **GPL-3.0** (see [LICENSE](LICENSE)). By
 submitting a pull request, you agree that:
 
 1. Your contribution is your own original work, **or** is properly
    attributed to its upstream source and license-compatible with GPL-3.0.
-2. Your contribution is licensed under **GPL-3.0** to the NovaMiner project
+2. Your contribution is licensed under **GPL-3.0** to the AmeriMine project
    and its downstream users.
 3. You retain copyright to your contribution. You are not assigning
    copyright; you are granting a perpetual GPL-3.0 license.
@@ -38,11 +38,11 @@ copyright on your code), please open an issue first to discuss.
 - Better error messages and recovery paths
 
 ### Lower value (please discuss in an issue first)
-- Large UI redesigns — NovaMiner has shipped a specific look-and-feel that
+- Large UI redesigns — AmeriMine has shipped a specific look-and-feel that
   we'd like to keep stable; consider a fork instead
 - Algorithmic changes to the SHA-256 inner loop (the pipelined assembly
   from BitsyMiner is load-bearing; benchmarks required for any change)
-- New mining algorithms (NovaMiner is intentionally Bitcoin-only)
+- New mining algorithms (AmeriMine is intentionally Bitcoin-only)
 
 ### Out of scope
 - Anything that adds a closed-source binary blob
@@ -76,7 +76,7 @@ copyright on your code), please open an issue first to discuss.
 
 ## Coding style
 
-NovaMiner is C++ with Arduino conventions. Existing code is reasonably
+AmeriMine is C++ with Arduino conventions. Existing code is reasonably
 consistent — match what's around the lines you're editing.
 
 A few project-specific rules that aren't obvious:
@@ -114,7 +114,7 @@ code execution, credential leak, ability to redirect a customer's hashes
 to a third party), **do not open a public issue**. Email the maintainer
 privately at:
 
-  support@novaminer.example
+  support@amerimine.example
   <!-- TODO: replace placeholder email before first sale -->
 
 A fix will be released as a patch version and an OTA update channel

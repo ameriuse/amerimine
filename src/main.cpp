@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Main Entry Point
+ * AmeriMine - Main Entry Point
  * ESP32 Bitcoin Solo Miner
  *
  * A tiny spark of mining power - combining performance with usability
@@ -124,12 +124,12 @@ void onButtonLongPressStart() {
         // Wipe both stats namespaces. Config (WiFi / wallet / pool URLs)
         // is intentionally left alone so the unit can be powered back up
         // straight into mining for the next burn-in run.
-        nm_ops_stats_factory_reset();
+        am_ops_stats_factory_reset();
         Preferences prefs;
-        if (prefs.begin("sparkminer", false)) {
+        if (prefs.begin("amerimine", false)) {
             prefs.remove("stats");
             prefs.end();
-            Serial.println("[RESET-STATS] sparkminer/stats removed");
+            Serial.println("[RESET-STATS] amerimine/stats removed");
         }
         display_show_reset_complete();
         delay(800);
@@ -161,7 +161,7 @@ void onButtonLongPressStart() {
 
     // Clear NVS
     Preferences prefs;
-    if (prefs.begin("sparkminer", false)) {
+    if (prefs.begin("amerimine", false)) {
         prefs.clear();
         prefs.end();
         Serial.println("[RESET] NVS cleared");
@@ -239,7 +239,7 @@ void button_task(void *param) {
 
                 // Clear NVS
                 Preferences prefs;
-                if (prefs.begin("sparkminer", false)) {
+                if (prefs.begin("amerimine", false)) {
                     prefs.clear();
                     prefs.end();
                     Serial.println("[RESET] NVS cleared");
@@ -363,7 +363,7 @@ void checkFactoryReset() {
 
                 // Clear NVS
                 Preferences prefs;
-                if (prefs.begin("sparkminer", false)) {
+                if (prefs.begin("amerimine", false)) {
                     prefs.clear();
                     prefs.end();
                 }
@@ -422,7 +422,7 @@ static const char* mapResetReasonToCrashString() {
 // When WiFi.isConnected() goes true again, retry state is cleared and the
 // warning screen (if shown) is dismissed.
 //
-// nm_ops_stats_inc_wifi_disconnects() is called from the STA_DISCONNECTED
+// am_ops_stats_inc_wifi_disconnects() is called from the STA_DISCONNECTED
 // event handler — but only on the true up->down edge to avoid counting the
 // 2-3 redundant events that ESP-IDF emits during a single logical drop.
 static volatile bool     s_wifiUp                = false;
@@ -543,9 +543,9 @@ static void mining_watchdog_task(void *param) {
         if (stallMs > 30000) {
             Serial.printf("[WATCHDOG] hashes stalled at %llu for %u s — "
                           "rebooting\n", (unsigned long long)h, stallMs / 1000);
-            nm_ops_stats_inc_watchdog_recoveries();
-            nm_ops_stats_set_crash_reason("watchdog_mining_hang");
-            nm_ops_stats_save();
+            am_ops_stats_inc_watchdog_recoveries();
+            am_ops_stats_set_crash_reason("watchdog_mining_hang");
+            am_ops_stats_save();
             Serial.flush();
             delay(200);
             ESP.restart();
@@ -556,7 +556,7 @@ static void mining_watchdog_task(void *param) {
 
 // Battery-presence safety check. On boards with a battery-monitor pin defined
 // via BATT_VBAT_PIN (build flag), samples the ADC and refuses to start mining
-// if a battery is connected. NovaMiner is rated for USB power only; running
+// if a battery is connected. AmeriMine is rated for USB power only; running
 // from a small LiPo can over-discharge the cell, and SHA-peripheral heating
 // has been observed to compromise cheap pouch cells.
 //
@@ -620,7 +620,7 @@ void setup() {
     Serial.println();
     Serial.println("[BOOT] Starting...");
 
-    // Disable Bluetooth at boot. NovaMiner does not use BT-classic or BLE
+    // Disable Bluetooth at boot. AmeriMine does not use BT-classic or BLE
     // anywhere, so the BT controller is pure overhead: it co-shares the 2.4 GHz
     // radio with WiFi and holds ~30 KB of RAM. Calling btStop()+deinit before
     // anything else releases both. Expected hashrate gain: ~3-8 KH/s, mostly
@@ -662,8 +662,8 @@ void setup() {
     // Phase 3 P3.4: initialise operational-stats subsystem, bump reboot
     // counter, and force a save so the increment is durable even if we
     // crash before the 60 s heartbeat fires.
-    nm_ops_stats_init();
-    nm_ops_stats_inc_reboots();
+    am_ops_stats_init();
+    am_ops_stats_inc_reboots();
 
     // Phase 3 P3.6: read the ESP-IDF reset reason and persist a short string
     // describing why the previous run ended. Benign cases (cold power-on,
@@ -672,12 +672,12 @@ void setup() {
     // intended to flag *unexpected* terminations only.
     if (const char *crashStr = mapResetReasonToCrashString()) {
         Serial.printf("[BOOT] Previous run ended with: %s\n", crashStr);
-        nm_ops_stats_set_crash_reason(crashStr);
+        am_ops_stats_set_crash_reason(crashStr);
     } else {
         Serial.printf("[BOOT] Clean boot (reset_reason=%d)\n",
                       (int)esp_reset_reason());
     }
-    nm_ops_stats_save();
+    am_ops_stats_save();
 
     // Initialize mining subsystem
     miner_init();
@@ -737,7 +737,7 @@ void setup() {
         // Only count the up->down transition; ESP-IDF emits 2-3 disconnect
         // events per logical drop (auth fail, assoc fail, giveup).
         if (s_wifiUp) {
-            nm_ops_stats_inc_wifi_disconnects();
+            am_ops_stats_inc_wifi_disconnects();
         }
         s_wifiUp = false;
     }, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
@@ -766,7 +766,7 @@ void setup() {
 
     // Print configuration summary
     Serial.println();
-    Serial.println("=== NovaMiner v" AUTO_VERSION " (based on SparkMiner GPL-3) ===");
+    Serial.println("=== AmeriMine v" AUTO_VERSION " (based on SparkMiner GPL-3) ===");
     Serial.println("SHA-256 Implementation: "
         #if defined(USE_HARDWARE_SHA)
             "Hardware (ESP32-S3/C3)"
@@ -951,7 +951,7 @@ void setupTasks() {
 void printBanner() {
     Serial.println();
     Serial.println("╔═══════════════════════════════════════════╗");
-    Serial.println("║          NovaMiner for ESP32              ║");
+    Serial.println("║          AmeriMine for ESP32              ║");
     Serial.println("║      Solo BTC Lottery Miner               ║");
     Serial.println("║      Based on SparkMiner (GPL-3)          ║");
     Serial.println("╚═══════════════════════════════════════════╝");

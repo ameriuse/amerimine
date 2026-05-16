@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Low-Level Hardware SHA-256 Implementation
+ * AmeriMine - Low-Level Hardware SHA-256 Implementation
  *
  * Ported from NerdMiner V2 by Bitmaker (GPL v3)
  * Originally from Blockstream Jade

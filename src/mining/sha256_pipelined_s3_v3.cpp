@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Optimized Pipelined SHA-256 for ESP32-S3 v3
+ * AmeriMine - Optimized Pipelined SHA-256 for ESP32-S3 v3
  *
  * Optimizations over v2:
  * 1. Persistent zeros - set once per job, not per nonce (saves 10 stores/iteration)

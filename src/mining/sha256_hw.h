@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Hardware SHA-256 Implementation
+ * AmeriMine - Hardware SHA-256 Implementation
  * Uses ESP32 hardware SHA peripheral for maximum mining performance
  *
  * Based on NerdMiner V2 by Bitmaker (GPL v3)

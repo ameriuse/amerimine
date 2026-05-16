@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Live Stats Implementation
+ * AmeriMine - Live Stats Implementation
  * Fetches BTC price and network stats from public APIs
  *
  * Proxy Support:
@@ -250,7 +250,7 @@ static bool fetchViaProxyGet(const char *targetUrl, JsonDocument &doc) {
         request += "\r\n";
     }
 
-    request += "User-Agent: SparkMiner/1.0 ESP32\r\n";
+    request += "User-Agent: AmeriMine/1.0 ESP32\r\n";
     request += "Accept: application/json\r\n";
     request += "Connection: close\r\n\r\n";
 
@@ -420,7 +420,7 @@ static bool fetchHttpsDirect(const char *url, JsonDocument &doc) {
     secureClient.setTimeout(5000);
 
     HTTPClient http;
-    http.setUserAgent("SparkMiner/1.0 ESP32");
+    http.setUserAgent("AmeriMine/1.0 ESP32");
     http.setTimeout(5000);
 
     vTaskDelay(1);  // Yield before SSL handshake
@@ -452,7 +452,7 @@ static bool fetchHttp(const char *url, JsonDocument &doc) {
     client.setTimeout(5000);
 
     HTTPClient http;
-    http.setUserAgent("SparkMiner/1.0 ESP32");
+    http.setUserAgent("AmeriMine/1.0 ESP32");
     http.setTimeout(5000);
 
     if (!http.begin(client, url)) {
@@ -710,7 +710,7 @@ static void updateBlockHeight() {
     client.setTimeout(5000);
 
     HTTPClient http;
-    http.setUserAgent("SparkMiner/1.0");
+    http.setUserAgent("AmeriMine/1.0");
     http.setTimeout(5000);
 
     if (http.begin(client, API_BLOCK_HEIGHT)) {

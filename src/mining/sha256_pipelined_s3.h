@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Pipelined SHA-256 Assembly for ESP32-S3
+ * AmeriMine - Pipelined SHA-256 Assembly for ESP32-S3
  */
 #ifndef SHA256_PIPELINED_S3_H
 #define SHA256_PIPELINED_S3_H

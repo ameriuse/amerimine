@@ -1,5 +1,5 @@
 /*
- * SparkMiner - SHA-256 Types
+ * AmeriMine - SHA-256 Types
  * Common types for mining operations
  *
  * Based on BitsyMiner by Justin Williams (GPL v3)

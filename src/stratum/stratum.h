@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Stratum Protocol
+ * AmeriMine - Stratum Protocol
  * Stratum v1 client for pool communication
  *
  * Based on BitsyMiner by Justin Williams (GPL v3)

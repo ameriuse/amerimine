@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Optimized Pipelined SHA-256 for ESP32-S3 v2
+ * AmeriMine - Optimized Pipelined SHA-256 for ESP32-S3 v2
  *
  * Optimizations over v1:
  * 1. Midstate caching - block 1 computed ONCE per job, not per nonce

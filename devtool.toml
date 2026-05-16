@@ -6,7 +6,7 @@
 # ============================================================
 
 [project]
-name = "SparkMiner"
+name = "AmeriMine"
 description = "Bitcoin miner for ESP32 devices"
 # Version source: "git" (from tags) or "file" (from version.txt)
 version_source = "git"

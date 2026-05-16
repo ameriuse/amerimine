@@ -1,12 +1,12 @@
-# NovaMiner — Third-Party Notices and Attributions
+# AmeriMine — Third-Party Notices and Attributions
 
-NovaMiner is open-source firmware released under the **GNU General Public
+AmeriMine is open-source firmware released under the **GNU General Public
 License v3.0** (see [LICENSE](LICENSE)). It is a derivative work that builds
 upon prior open-source projects and bundles several third-party libraries.
 All upstream copyright holders and their licenses are acknowledged below.
 
 This file satisfies the attribution obligations of the GPL-3.0, MIT, BSD,
-FreeBSD, and FTL licenses under which NovaMiner's components are distributed.
+FreeBSD, and FTL licenses under which AmeriMine's components are distributed.
 
 For pre-flashed devices sold commercially, a plain-text printable version
 of this notice is provided as `LEGAL_NOTICES.txt` and is shipped inside each
@@ -16,7 +16,7 @@ package per GPL-3.0 §6 ("accompanying" written notice requirement).
 
 ## 1. Upstream Project Chain (Source Heritage)
 
-NovaMiner descends from the following projects. Modifications by each
+AmeriMine descends from the following projects. Modifications by each
 successive author are licensed under their declared license. The most
 restrictive license in the chain — **GPL-3.0** (from BitsyMiner) — governs
 the combined work.
@@ -38,7 +38,7 @@ the combined work.
 - **Author**: Justin Williams
 - **License**: GPL-3.0
 - **Role**: Pipelined Xtensa-assembly SHA-256 implementation; midstate
-  caching; dual-core mining architecture. NovaMiner's high hashrate on
+  caching; dual-core mining architecture. AmeriMine's high hashrate on
   ESP32 comes directly from this work.
 
 ### SparkMiner
@@ -49,9 +49,9 @@ the combined work.
   integration, configuration system, persistent NVS stats, current display
   and Stratum stack.
 
-### NovaMiner (this fork)
+### AmeriMine (this fork)
 - **Author**: Ameriuse (© 2026)
-- **Source**: https://github.com/ameriuse/novaminer
+- **Source**: https://github.com/ameriuse/amerimine
   <!-- TODO: replace placeholder URL with the real public repository
        before first commercial sale. GPL-3.0 §6 requires a working
        source-code distribution channel. -->
@@ -103,7 +103,7 @@ shipped `LEGAL_NOTICES.txt` printout.
 - "ESP32" and "ESP-IDF" are trademarks of Espressif Systems (Shanghai)
   Co., Ltd.
 - "Arduino" is a trademark of Arduino S.A.
-- NovaMiner is **not affiliated with or endorsed by** Espressif, Arduino,
+- AmeriMine is **not affiliated with or endorsed by** Espressif, Arduino,
   or any mining pool operator referenced in this firmware's default
   configuration or documentation.
 
@@ -111,16 +111,16 @@ shipped `LEGAL_NOTICES.txt` printout.
 
 ## 5. How to Obtain Source Code (GPL-3.0 §6)
 
-NovaMiner firmware is distributed under GPL-3.0. The complete corresponding
+AmeriMine firmware is distributed under GPL-3.0. The complete corresponding
 source code is publicly available at:
 
-**https://github.com/ameriuse/novaminer**
+**https://github.com/ameriuse/amerimine**
 <!-- TODO: replace placeholder URL with the real public repository before
      first commercial sale. -->
 
 Buyers of pre-flashed devices may also request source code by contacting:
 
-**support@novaminer.example**
+**support@amerimine.example**
 <!-- TODO: replace placeholder email with a real, monitored address before
      first commercial sale. GPL-3.0 §6 requires that this written offer
      remain valid for at least three years and be deliverable on a
@@ -133,7 +133,7 @@ device purchase, per GPL-3.0 §6(b).
 
 ## 6. Anti-Tivoization Notice (GPL-3.0 §6, "User Products")
 
-NovaMiner-flashed devices are sold as "User Products" under GPL-3.0 §6.
+AmeriMine-flashed devices are sold as "User Products" under GPL-3.0 §6.
 The buyer has the unrestricted right to:
 
 1. Inspect the running firmware (UART serial console at 115200 baud).
@@ -144,7 +144,7 @@ The buyer has the unrestricted right to:
 3. Build modified firmware from source using the public repository above.
 
 No firmware signing keys are used; no bootloader lock is engaged on
-NovaMiner devices. Buyers may rebuild and reflash without restriction.
+AmeriMine devices. Buyers may rebuild and reflash without restriction.
 
 ---
 
@@ -152,18 +152,18 @@ NovaMiner devices. Buyers may rebuild and reflash without restriction.
 
 Donation addresses from upstream projects are preserved in their respective
 source files and git history per GPL-3.0 attribution requirements.
-NovaMiner does not solicit donations through this firmware.
+AmeriMine does not solicit donations through this firmware.
 
 ---
 
 ## 8. Disclaimer of Warranty (Commercial Sales)
 
-NovaMiner firmware is provided "AS IS" without warranty of any kind,
+AmeriMine firmware is provided "AS IS" without warranty of any kind,
 express or implied. Sellers of pre-flashed devices are responsible for
 their own warranty and return policies, which are separate from this
 firmware license.
 
-Bitcoin mining via NovaMiner is a lottery-based educational activity. No
+Bitcoin mining via AmeriMine is a lottery-based educational activity. No
 expectation of profit or block discovery is implied or guaranteed.
 
 Buyers should be aware that this device is NOT economically viable for

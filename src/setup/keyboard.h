@@ -1,7 +1,7 @@
 #pragma once
 
 // On-screen touch keyboard for 240x320 portrait CYD.
-// Originally authored for SmartCAN Pro by Ameriuse; ported into NovaMiner
+// Originally authored for SmartCAN Pro by Ameriuse; ported into AmeriMine
 // (GPL-3) with permission of the author.
 
 #include <Arduino.h>

@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Stratum Protocol Implementation
+ * AmeriMine - Stratum Protocol Implementation
  * Stratum v1 client for pool communication
  *
  * Based on BitsyMiner by Justin Williams (GPL v3)
@@ -12,7 +12,7 @@
 #include <board_config.h>
 #include "stratum.h"
 #include "../mining/miner.h"
-#include "../config/nvs_config.h"  // For usePoolFailover + nm_ops_stats_inc_pool_switches
+#include "../config/nvs_config.h"  // For usePoolFailover + am_ops_stats_inc_pool_switches
 #include "../display/display.h"    // For display_show_pool_switch_notification
 
 // ============================================================
@@ -25,7 +25,7 @@
 // (60 s by default). At the old value the firmware would wait ~12 minutes
 // before even noticing a dead pool, which made failover useless in practice.
 // 60 s can occasionally trip on legitimately quiet pools — burn-in telemetry
-// shows up via nm_ops_stats.totalPoolSwitches if we need to retune.
+// shows up via am_ops_stats.totalPoolSwitches if we need to retune.
 #define INACTIVITY_MS       POOL_TIMEOUT_MS
 
 // ============================================================ 
@@ -628,7 +628,7 @@ void stratum_task(void *param) {
                             s_lastActivity = millis();
                             safeStrCpy(s_currentPoolUrl, s_backupPool.url, MAX_POOL_URL_LEN);
                             Serial.println("[STRATUM] Connected to backup pool");
-                            nm_ops_stats_inc_pool_switches();
+                            am_ops_stats_inc_pool_switches();
                             display_show_pool_switch_notification(
                                 s_primaryPool.url, s_backupPool.url);
                         } else {
@@ -665,7 +665,7 @@ void stratum_task(void *param) {
                     usingBackup = false;
                     safeStrCpy(s_currentPoolUrl, s_primaryPool.url, MAX_POOL_URL_LEN);
                     Serial.println("[STRATUM] Switched back to primary pool");
-                    nm_ops_stats_inc_pool_switches();
+                    am_ops_stats_inc_pool_switches();
                     display_show_pool_switch_notification(
                         s_backupPool.url, s_primaryPool.url);
                     continue;

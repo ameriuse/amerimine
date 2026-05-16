@@ -1,5 +1,5 @@
 /*
- * SparkMiner - E-Ink Display Driver Implementation
+ * AmeriMine - E-Ink Display Driver Implementation
  * U8g2-based driver for monochrome e-ink displays
  *
  * GPL v3 License

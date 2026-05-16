@@ -1,5 +1,5 @@
 /*
- * SparkMiner - BitsyMiner SHA-256 Implementation
+ * AmeriMine - BitsyMiner SHA-256 Implementation
  * Ported from BitsyMiner by Justin Williams (GPL v3)
  *
  * Optimized software SHA-256 with:

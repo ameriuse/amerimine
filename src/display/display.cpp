@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Display Driver Implementation
+ * AmeriMine - Display Driver Implementation
  * TFT display for CYD (Cheap Yellow Display) boards
  *
  * Author: Sneeze (github.com/SneezeGUI)
@@ -10,7 +10,7 @@
 #include <math.h>
 #include <board_config.h>
 #include "display.h"
-#include "../config/nvs_config.h"   // for nm_ops_stats_get + mining_persistence_t (P3.5)
+#include "../config/nvs_config.h"   // for am_ops_stats_get + mining_persistence_t (P3.5)
 
 #if USE_DISPLAY
 
@@ -59,7 +59,7 @@
 // Colors (RGB565) - Dark Spark Theme
 #define COLOR_BG        0x0000  // Pure black
 #define COLOR_FG        0xFFFF  // White
-#define COLOR_ACCENT    0x05A0  // Rich emerald green (NovaMiner brand)
+#define COLOR_ACCENT    0x05A0  // Rich emerald green (AmeriMine brand)
 #define COLOR_SPARK1    0x06C0  // Bright emerald (highlight)
 #define COLOR_SPARK2    0x0440  // Deep forest green (depth)
 #define COLOR_SUCCESS   0x07E0  // Green
@@ -426,7 +426,7 @@ static void drawBottomStatusBar(const display_data_t *data) {
 }
 
 // ============================================================
-// NovaMiner polished mining screen (NerdMiner-inspired layout)
+// AmeriMine polished mining screen (NerdMiner-inspired layout)
 // ============================================================
 
 // Interpolate two RGB565 colors. t in [0,1]
@@ -816,7 +816,7 @@ static void refreshTileValue(int x, int y, int w, int h, const char *value,
 //   y 0..22     Top bar (gradient): temp | clock | uptime | wifi/rssi | ping | $BTC
 //   y 24..70    Stats row: 4 glass tiles  (VALID, TPLS, BDIF, SHRS)
 //   y 72..184   Hero card: huge gold hashrate + live sparkline + KH/s
-//   y 186..240  Footer bar: Best Diff | Workers | Pool Hash | IP (with NovaMiner badge)
+//   y 186..240  Footer bar: Best Diff | Workers | Pool Hash | IP (with AmeriMine badge)
 static void drawMiningScreen(const display_data_t *data) {
     if (s_rotation != 1) {
         s_rotation = 1;
@@ -1144,7 +1144,7 @@ static void drawMiningScreen(const display_data_t *data) {
         s_tft.drawPixel(mCx - 7, mY + 4, C_HAT_LITE);
         s_tft.drawPixel(mCx - 6, mY + 4, C_HAT_LITE);
         s_tft.drawPixel(mCx - 8, mY + 5, C_HAT_LITE);
-        // Tiny "N" logo on hat (NovaMiner)
+        // Tiny "N" logo on hat (AmeriMine)
         s_tft.drawPixel(mCx + 1, mY + 7, C_OVERALL);
         s_tft.drawPixel(mCx + 1, mY + 8, C_OVERALL);
         s_tft.drawPixel(mCx + 2, mY + 8, C_OVERALL);
@@ -1257,10 +1257,10 @@ static void drawMiningScreen(const display_data_t *data) {
     }
     #endif
 
-    // NovaMiner version badge - small, below VALID BLOCKS card (NMMiner-style)
+    // AmeriMine version badge - small, below VALID BLOCKS card (NMMiner-style)
     s_tft.setTextDatum(MC_DATUM);
     s_tft.setTextColor(C_HR_YELLOW, COLOR_BG);
-    s_tft.drawString("NovaMiner v1.0", blkX + blkW/2, 117, 1);
+    s_tft.drawString("AmeriMine v1.0", blkX + blkW/2, 117, 1);
 
     drawCompactMiner(82, 38);
 
@@ -1647,14 +1647,14 @@ static void drawStatsScreen(const display_data_t *data) {
 
 // Phase 3 P3.5 — Burn-in stats screen.
 //
-// Aggregates lifetime mining counters (from the legacy "sparkminer" NVS
+// Aggregates lifetime mining counters (from the legacy "amerimine" NVS
 // namespace via nvs_stats_get()) with the new operational counters (from
-// "nm_stats" via nm_ops_stats_get()) and lays them out in a compact
+// "am_stats" via am_ops_stats_get()) and lays them out in a compact
 // landscape-friendly grid for pre-shipping verification.
 //
 // Reset gesture: long-press the BOOT button while this screen is showing.
 // onButtonLongPressStart() routes to a 5-second countdown that calls
-// nm_ops_stats_factory_reset() (instead of the usual full-device factory
+// am_ops_stats_factory_reset() (instead of the usual full-device factory
 // reset). Releasing the button cancels.
 static void drawBurnInScreen(const display_data_t *data) {
     s_tft.fillScreen(COLOR_BG);
@@ -1677,10 +1677,10 @@ static void drawBurnInScreen(const display_data_t *data) {
     s_tft.drawString("BURN-IN STATS", 8, 11, 2);
     s_tft.setTextDatum(MR_DATUM);
     s_tft.setTextColor(C_LABEL, C_HDR_BG);
-    s_tft.drawString("NovaMiner v2.9.5", w - 8, 11, 1);
+    s_tft.drawString("AmeriMine v2.9.5", w - 8, 11, 1);
 
     mining_persistence_t *lifetime = nvs_stats_get();
-    nm_ops_stats_t       *ops      = nm_ops_stats_get();
+    am_ops_stats_t       *ops      = am_ops_stats_get();
 
     // Local session stats — folded into lifetime totals for display
     extern volatile uint64_t s_core0Hashes;  // not used here; declared in miner.cpp
@@ -2106,7 +2106,7 @@ void display_update(const display_data_t *data) {
     // Header: redraw on screen change or status change.
     // SKIPPED for SCREEN_MINING — the Premium Glass mining screen has its own
     // self-contained topbar (temp+clock+uptime+wifi+ping+$BTC) and footer; the
-    // legacy header used to overlay duplicate "NovaMiner V2 79C ●dots" content
+    // legacy header used to overlay duplicate "AmeriMine V2 79C ●dots" content
     // on top of it.
     if ((s_needsRedraw || statusChanged) && s_currentScreen != SCREEN_MINING) {
         drawHeader(data);
@@ -2318,7 +2318,7 @@ void display_show_battery_warning(float v_bat) {
     s_tft.drawString("Battery Detected",            w / 2, 50,  2);
 
     s_tft.setTextColor(COLOR_DIM, COLOR_BG);
-    s_tft.drawString("NovaMiner is designed for",   w / 2, 82,  1);
+    s_tft.drawString("AmeriMine is designed for",   w / 2, 82,  1);
     s_tft.drawString("USB-C 5V 1A power ONLY.",     w / 2, 96,  1);
     s_tft.drawString("Operating on battery may",    w / 2, 118, 1);
     s_tft.drawString("cause damage or fire risk.",  w / 2, 132, 1);

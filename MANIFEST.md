@@ -1,6 +1,6 @@
 # Release Manifest
 
-This file is the pre-flight checklist for cutting a NovaMiner release.
+This file is the pre-flight checklist for cutting a AmeriMine release.
 Every released firmware bundle and every shipped pre-flashed device must
 include the items listed below.
 
@@ -76,7 +76,7 @@ the User Product. The interpretation we apply:
    - WiFi setup steps
    - Where to find LEGAL_NOTICES if it gets lost
    - QR code linking to the source repo and the user manual
-3. **The device itself**, with NovaMiner pre-flashed and verified.
+3. **The device itself**, with AmeriMine pre-flashed and verified.
 
 Optional (recommended for high-tier listings):
 - USB-C or microUSB cable (depending on board variant).
@@ -176,9 +176,9 @@ These items must be closed before the first paying customer receives a unit.
 This list is duplicated in CHANGELOG.md under "Unreleased > blockers" so
 it shows up in git history.
 
-- [ ] Real repo URL replaces `https://github.com/ameriuse/novaminer`
+- [ ] Real repo URL replaces `https://github.com/ameriuse/amerimine`
       placeholder in: LICENSE, NOTICES.md, LEGAL_NOTICES.txt
-- [ ] Real support email replaces `support@novaminer.example` placeholder
+- [ ] Real support email replaces `support@amerimine.example` placeholder
       in: NOTICES.md, LEGAL_NOTICES.txt, CONTRIBUTING.md
 - [ ] `WALLET_PREFILL` is removed (Phase 2)
 - [ ] AP password is per-device, not the literal `minebitcoin` (Phase 2)

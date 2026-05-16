@@ -3,7 +3,7 @@
 // auto-connects on subsequent boots) and populates miner_config_t.
 //
 // Touch driver and keyboard widget are ports of SmartCAN Pro (Ameriuse, GPL v3)
-// brought into NovaMiner with the author's permission.
+// brought into AmeriMine with the author's permission.
 
 // Wallet-prefill is intentionally DISABLED. Every shipped unit must require the
 // buyer to enter their own BTC address on first boot — see MANIFEST.md Section F
@@ -400,7 +400,7 @@ void renderWalletErrorScreen(TFT_eSPI* tft, const char* attempted) {
 
 void renderWelcome(TFT_eSPI* tft) {
     tft->fillScreen(C_BG);
-    drawHeader(tft, "Welcome to NovaMiner");
+    drawHeader(tft, "Welcome to AmeriMine");
     drawCenteredText(tft, "First-time setup", 50, C_DIM, 2);
     drawCenteredText(tft, "Tap to begin:", 80, C_FG, 2);
 
@@ -566,7 +566,7 @@ bool on_device_setup_run(miner_config_t* config) {
     if (config->poolUrl[0] == 0)      strncpy(config->poolUrl, DEFAULT_POOL_URL, MAX_POOL_URL_LEN);
     if (config->poolPort == 0)        config->poolPort = DEFAULT_POOL_PORT;
     if (config->poolPassword[0] == 0) strncpy(config->poolPassword, DEFAULT_POOL_PASS, MAX_PASSWORD_LEN);
-    if (config->workerName[0] == 0)   snprintf(config->workerName, sizeof(config->workerName), "%s", "novaminer");
+    if (config->workerName[0] == 0)   snprintf(config->workerName, sizeof(config->workerName), "%s", "amerimine");
     nvs_config_save(config);
 
     // Confirmation

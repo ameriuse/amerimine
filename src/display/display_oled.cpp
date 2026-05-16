@@ -1,5 +1,5 @@
 /*
- * SparkMiner - OLED Display Driver Implementation
+ * AmeriMine - OLED Display Driver Implementation
  * U8g2-based driver for small monochrome OLED displays
  *
  * GPL v3 License
@@ -289,9 +289,9 @@ void oled_display_show_ap_config(const char *ssid, const char *password, const c
 void oled_display_show_boot() {
     s_u8g2.clearBuffer();
 
-    // Center "SparkMiner" title
+    // Center "AmeriMine" title
     s_u8g2.setFont(u8g2_font_7x14B_tf);
-    const char *title = "SparkMiner";
+    const char *title = "AmeriMine";
     int titleWidth = s_u8g2.getStrWidth(title);
     s_u8g2.drawStr((OLED_WIDTH - titleWidth) / 2, 28, title);
 

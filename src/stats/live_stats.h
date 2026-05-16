@@ -1,5 +1,5 @@
 /*
- * SparkMiner - Live Stats API Client
+ * AmeriMine - Live Stats API Client
  * Fetches BTC price, network stats from public APIs
  *
  * APIs used:
