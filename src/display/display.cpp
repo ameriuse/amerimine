@@ -20,6 +20,7 @@
 #include <OpenFontRender.h>
 #include <time.h>
 #include "media/digital_font.h"
+#include "media/amerimine_logo.h"   // RGB565 bitmaps generated from the brand PNG
 // #include <XPT2046_Touchscreen.h>  // Touch disabled - see memory bank for issues
 
 // ============================================================
@@ -2280,121 +2281,47 @@ void display_hide_wifi_warning() {
 }
 
 // ============================================================
-// Ameriuse brand mark — stylised "A" + blue arrow swoosh.
+// Ameriuse brand mark — pre-rendered RGB565 bitmaps from the brand PNG.
 //
-// Procedural draw, second iteration. v1 used fillTriangle for the A legs
-// and a 6-segment Bezier for the swoosh — both came out jagged and blocky
-// on the 240px TFT. v2 redraws every stroke as a stack of OFFSET single-
-// pixel drawLine() calls — Bresenham diagonals at one-pixel spacings
-// stack cleanly into a wide stroke without the staircase aliasing that
-// fillTriangle produces. The swoosh is now a 24-segment cubic Bezier so
-// the curve looks continuous rather than polygonal.
+// Earlier iterations tried to draw the logo procedurally (fillTriangle A
+// legs + Bezier-curve swoosh). Both came out visibly blocky/jagged at the
+// resolutions the 240-px TFT can show. The PNG-derived bitmap path below
+// looks pixel-identical to the source artwork.
 //
-// Until a buyer-shippable PNG-to-RGB565 path is wired up, this is what
-// the boot splash, the welcome wizard, and the About screen all share.
+// scripts/convert_logo.py emits include/media/amerimine_logo.h with two
+// arrays: kAmeriMineLogo_100[] (10 000 words, ~20 KB) and
+// kAmeriMineLogo_60[] (3 600 words, ~7 KB). Pixels equal to
+// kLogoSkipPixel are transparent and skipped during render so the logo
+// composites cleanly onto whichever background colour the screen has at
+// that moment.
+//
+// We pick the larger bitmap when size >= 80 px, the smaller one
+// otherwise. The `size` parameter is ignored for actual pixel size — the
+// bitmaps are pre-rendered at fixed dimensions — so callers should pass
+// roughly the dimension they want and we pick the better of the two.
 // ============================================================
+static void drawLogoBitmap(TFT_eSPI *tft, int cx, int cy,
+                           const uint16_t *bmp, int bs) {
+    const int x0 = cx - bs / 2;
+    const int y0 = cy - bs / 2;
+    // Naive drawPixel — fine for splash/welcome (one-shot, off the hot path).
+    // ~10 000 calls at ~50 us each on this CYD: under 600 ms which is
+    // imperceptible inside the boot delay anyway.
+    for (int row = 0; row < bs; row++) {
+        for (int col = 0; col < bs; col++) {
+            const uint16_t px = bmp[row * bs + col];
+            if (px == kLogoSkipPixel) continue;
+            tft->drawPixel(x0 + col, y0 + row, px);
+        }
+    }
+}
+
 void display_draw_amerimine_logo(TFT_eSPI *tft, int cx, int cy, int size) {
     if (!tft) return;
-    if (size < 30) size = 30;
-
-    const int h        = size;
-    const int w        = (size * 85) / 100;        // 0.85 aspect ratio
-    const int halfW    = w / 2;
-    const int halfH    = h / 2;
-    const int legThick = (size / 14) | 1;          // odd → symmetric offsets
-    const int legHalf  = legThick / 2;
-    const int swThick  = (size / 18) | 1;
-    const int swHalf   = swThick / 2;
-
-    // Brand palette (matched to the supplied logo PNG)
-    constexpr uint16_t C_A         = 0xFFFF;       // pure white
-    constexpr uint16_t C_BLUE_HI   = 0xBDFF;       // pale cyan
-    constexpr uint16_t C_BLUE_MID  = 0x4C9F;       // azure body
-    constexpr uint16_t C_BLUE_LO   = 0x21FF;       // deep navy
-
-    // ---- "A" left leg ----
-    // Stack of parallel Bresenham lines = clean wide stroke. The leg goes
-    // from (cx-halfW, cy+halfH) at the base to (cx, cy-halfH) at the apex.
-    // Offsetting along X gives a stroke perpendicular-ish to the diagonal
-    // — good enough for a near-vertical glyph stroke.
-    for (int i = -legHalf; i <= legHalf; i++) {
-        tft->drawLine(cx - halfW + i, cy + halfH,
-                      cx + i,         cy - halfH, C_A);
-    }
-    // ---- "A" right leg ----
-    for (int i = -legHalf; i <= legHalf; i++) {
-        tft->drawLine(cx + halfW + i, cy + halfH,
-                      cx + i,         cy - halfH, C_A);
-    }
-    // ---- Crossbar (just below visual centre, characteristic of the
-    //      brand mark) ----
-    {
-        const int barY  = cy + h / 10;
-        const int barW  = (halfW * 4) / 7;
-        tft->fillRect(cx - barW, barY - legHalf, 2 * barW, legThick, C_A);
-    }
-
-    // ---- Arrow swoosh: 24-segment cubic Bezier with thick brush ----
-    {
-        constexpr int n = 24;
-        // Bezier control points
-        const float P0x = cx - halfW - size * 0.10f;
-        const float P0y = cy + halfH + size * 0.05f;
-        const float P1x = cx - halfW * 0.30f;
-        const float P1y = cy + halfH * 0.55f;
-        const float P2x = cx + halfW * 0.40f;
-        const float P2y = cy - halfH * 0.45f;
-        const float P3x = cx + halfW + size * 0.10f;
-        const float P3y = cy - halfH - size * 0.04f;
-
-        int prevX = (int)(P0x + 0.5f);
-        int prevY = (int)(P0y + 0.5f);
-        for (int i = 1; i <= n; i++) {
-            const float t = (float)i / (float)n;
-            const float u = 1.0f - t;
-            const float u3 = u * u * u;
-            const float u2t3 = 3.0f * u * u * t;
-            const float ut23 = 3.0f * u * t * t;
-            const float t3 = t * t * t;
-            const float x = u3*P0x + u2t3*P1x + ut23*P2x + t3*P3x;
-            const float y = u3*P0y + u2t3*P1y + ut23*P2y + t3*P3y;
-            const int xx = (int)(x + 0.5f);
-            const int yy = (int)(y + 0.5f);
-
-            // Gradient: deep navy at the tail, azure mid, pale cyan at the head.
-            uint16_t c;
-            if      (t < 0.33f) c = C_BLUE_LO;
-            else if (t < 0.66f) c = C_BLUE_MID;
-            else                c = C_BLUE_HI;
-
-            // Round brush via |dx|+|dy| <= radius — looks rounder than a
-            // square brush and the rasteriser handles the small diamond fine.
-            for (int dx = -swThick; dx <= swThick; dx++) {
-                for (int dy = -swThick; dy <= swThick; dy++) {
-                    if (dx*dx + dy*dy <= swHalf*swHalf + swHalf + 1) {
-                        tft->drawLine(prevX + dx, prevY + dy,
-                                      xx    + dx, yy    + dy, c);
-                    }
-                }
-            }
-
-            prevX = xx;
-            prevY = yy;
-        }
-
-        // ---- Arrowhead at P3, pointed up-and-to-the-right ----
-        const int ax = (int)(P3x + 0.5f);
-        const int ay = (int)(P3y + 0.5f);
-        const int ah = (size * 2) / 11;
-        tft->fillTriangle(ax + ah,       ay - ah,         // tip (up-right)
-                          ax - ah / 3,   ay - ah / 4,     // upper barb
-                          ax + ah / 4,   ay + ah / 3,     // lower barb
-                          C_BLUE_HI);
-        // Inner shadow band for a touch of depth.
-        tft->fillTriangle(ax + ah - 2,   ay - ah + 2,
-                          ax - 1,        ay - ah / 5,
-                          ax + ah / 4,   ay + ah / 4,
-                          C_BLUE_MID);
+    if (size >= 80) {
+        drawLogoBitmap(tft, cx, cy, kAmeriMineLogo_100, 100);
+    } else {
+        drawLogoBitmap(tft, cx, cy, kAmeriMineLogo_60, 60);
     }
 }
 

@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""
+Convert the AmeriMine brand PNG to two RGB565 C arrays:
+  - 100x100 (welcome screen / boot splash large form)
+  - 60x60   (footer / about-screen small form)
+
+Output: include/media/amerimine_logo.h with both arrays.
+
+We treat the PNG's pure-white background as transparent — pixels close to
+white are written as a sentinel `kLogoSkipPixel` and the renderer skips them
+so the logo composites cleanly onto whatever background colour the screen
+already has.
+
+Run from the repo root:
+    python scripts/convert_logo.py <path-to-logo.png>
+"""
+from __future__ import annotations
+import sys
+from pathlib import Path
+
+try:
+    from PIL import Image
+except ImportError:
+    sys.exit("ERROR: install Pillow first:  pip install Pillow")
+
+
+def to_rgb565(r: int, g: int, b: int) -> int:
+    """Pack 8-bit RGB into a 16-bit RGB565 word."""
+    return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
+
+
+# Renderer sentinel: pixels with this value are not drawn (transparency).
+# 0xF81F is a magenta (full red + full blue, no green) — extremely unlikely
+# in the brand palette.
+SKIP_PIXEL = 0xF81F
+
+
+def encode(img: Image.Image, size: int, name: str) -> tuple[str, int]:
+    """Resize, alpha-composite onto white, convert to RGB565, emit C array."""
+    # Resize with high-quality resampling.
+    work = img.convert("RGBA").resize((size, size), Image.LANCZOS)
+    pixels = work.load()
+
+    lines = []
+    lines.append(f"// {size}x{size} RGB565, "
+                 "alpha pixels (white/near-white) emitted as kLogoSkipPixel.")
+    lines.append(f"constexpr uint16_t kAmeriMineLogo_{size}[{size * size}] = {{")
+
+    skip_count = 0
+    drawn_count = 0
+    for y in range(size):
+        row = []
+        for x in range(size):
+            r, g, b, a = pixels[x, y]
+            # Treat ONLY low-alpha as transparent. The source PNG has the
+            # A-outline drawn in white over transparent BG — we want those
+            # white pixels rendered on the dark navy screen background.
+            if a < 48:
+                word = SKIP_PIXEL
+                skip_count += 1
+            else:
+                word = to_rgb565(r, g, b)
+                drawn_count += 1
+            row.append(f"0x{word:04X}")
+        lines.append("    " + ",".join(row) + ("," if y < size - 1 else ""))
+    lines.append("};")
+    body = "\n".join(lines) + "\n"
+    print(f"  {size}x{size}: drawn={drawn_count}  skipped={skip_count}")
+    return body, len(work.tobytes())
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(f"usage: {sys.argv[0]} <path-to-logo.png>")
+    src = Path(sys.argv[1]).expanduser()
+    if not src.exists():
+        sys.exit(f"not found: {src}")
+
+    out = Path(__file__).resolve().parent.parent / "include" / "media" / "amerimine_logo.h"
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    print(f"Source: {src}  ({src.stat().st_size} B)")
+    img = Image.open(src)
+    print(f"Original size: {img.size}  mode={img.mode}")
+
+    # Crop tight on the icon if there's wordmark below it. The supplied PNG
+    # is letter-style (icon + "AmeriMine" word), but for on-screen rendering
+    # we only want the icon — the wordmark is rendered as text on the device.
+    # Heuristic: find the bottom of the icon by scanning for the first row
+    # of *all-near-white* pixels after the figure's bottom.
+    rgba = img.convert("RGBA")
+    width, height = rgba.size
+    pix = rgba.load()
+
+    def is_blank_row(y: int) -> bool:
+        for x in range(width):
+            _r, _g, _b, a = pix[x, y]
+            if a > 48:
+                return False
+        return True
+
+    # Find figure bounds.
+    top = next((y for y in range(height) if not is_blank_row(y)), 0)
+    bottom = next((y for y in range(height - 1, -1, -1)
+                  if not is_blank_row(y)), height - 1)
+    # If the figure is taller than ~70% of the source, there's no wordmark
+    # below; use full figure. Else crop to top..middle so the icon stands alone.
+    fig_h = bottom - top
+    if fig_h > height * 0.7:
+        crop = (0, top, width, bottom + 1)
+    else:
+        # Find the first all-blank row after a contiguous block past row top+50.
+        gap_y = bottom
+        in_figure = False
+        for y in range(top, height):
+            if not is_blank_row(y):
+                in_figure = True
+            elif in_figure:
+                gap_y = y
+                break
+        crop = (0, top, width, gap_y)
+    print(f"Icon crop box: {crop}")
+    icon = rgba.crop(crop)
+
+    # Square it on white background, padded.
+    iw, ih = icon.size
+    sq_side = max(iw, ih)
+    pad = Image.new("RGBA", (sq_side, sq_side), (255, 255, 255, 0))
+    pad.paste(icon, ((sq_side - iw) // 2, (sq_side - ih) // 2), icon)
+
+    sections = []
+    for sz in (100, 60):
+        sec, _ = encode(pad, sz, f"kAmeriMineLogo_{sz}")
+        sections.append(sec)
+
+    header = f"""// Auto-generated by scripts/convert_logo.py — DO NOT HAND-EDIT.
+// Source: {src.name}
+// Render with display_draw_amerimine_logo_bitmap() which skips pixels
+// equal to {SKIP_PIXEL:#06x} so the logo composites onto any background.
+
+#pragma once
+
+#include <cstdint>
+
+constexpr uint16_t kLogoSkipPixel = 0x{SKIP_PIXEL:04X};
+
+""" + "\n".join(sections)
+
+    out.write_text(header, encoding="utf-8")
+    print(f"Wrote {out}  ({out.stat().st_size} B)")
+
+
+if __name__ == "__main__":
+    main()
