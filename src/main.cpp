@@ -37,6 +37,9 @@ extern "C" {
 #include "stats/monitor.h"
 #include "display/display.h"
 #include "setup/on_device_setup.h"
+#if defined(AMERIMINE_DEV_SERIAL_CFG)
+#include "dev/dev_serial_config.h"
+#endif
 
 // Task handles
 TaskHandle_t miner0Task = NULL;
@@ -701,8 +704,13 @@ void setup() {
     // without a VBAT pin (JC2432W328 is USB-only) this is a no-op.
     check_battery_safety();
 
-    // On-device setup if no wallet configured yet (skips if already valid)
-    #if USE_DISPLAY
+    // On-device setup if no wallet configured yet (skips if already valid).
+    // In AMERIMINE_DEV_SERIAL_CFG builds we DELIBERATELY bypass the touch
+    // wizard — the dev-serial task on Core 0 will accept setssid / setpass
+    // / setwallet / commit commands from the UART instead, so a host driver
+    // (or a developer with a serial monitor) can provision the device
+    // without ever poking the screen.
+    #if USE_DISPLAY && !defined(AMERIMINE_DEV_SERIAL_CFG)
         if (!nvs_config_is_valid()) {
             Serial.println("[INIT] No valid config — entering on-device setup");
             on_device_setup_run(config);
@@ -711,6 +719,13 @@ void setup() {
             stratum_set_pool(config->poolUrl, config->poolPort, config->wallet,
                              config->poolPassword, config->workerName);
         }
+    #endif
+    #if defined(AMERIMINE_DEV_SERIAL_CFG)
+        if (!nvs_config_is_valid()) {
+            Serial.println("[INIT] DEV MODE: skipping touch wizard.");
+            Serial.println("[INIT] DEV MODE: waiting for setssid/setpass/setwallet/commit on UART...");
+        }
+        dev_serial_config_start();
     #endif
 
     // Setup button handlers (OneButton)

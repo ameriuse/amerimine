@@ -27,3 +27,8 @@ bool on_device_long_press_check();
 // returns to landscape on close. Returns true if config was modified, false
 // on plain Back.
 bool settings_menu_open(miner_config_t* config);
+
+// Validate a Bitcoin address string against the same length/prefix rules the
+// on-device keyboard uses (1.../3...: 26-35 chars; bc1q.../bc1p...: 42-62
+// chars lowercase). Exposed for the dev-mode serial-config path.
+bool isValidBtcAddress(const char* addr);
