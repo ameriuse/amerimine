@@ -54,7 +54,9 @@ git commit -m "Update repository URL to YOUR_USER/YOUR_REPO"
 
 ## Step 2 — Wire up the remote
 
-From the repo working directory (`src/`):
+The local repository has the upstream SparkMiner repo pinned under the
+remote name `upstream` (so you can still pull upstream fixes later). The
+`origin` slot is free. From the repo working directory (`src/`):
 
 ```bash
 git remote add origin https://github.com/ameriuse/amerimine.git
@@ -66,14 +68,21 @@ If GitHub prompts you for a password, generate a **personal access token**
 (GitHub → Settings → Developer settings → Personal access tokens) with
 the `repo` scope and use that as the password.
 
+You can verify with `git remote -v` — you should see both `origin`
+(ameriuse) and `upstream` (SneezeGUI/SparkMiner).
+
 ---
 
-## Step 3 — Tag the v3.0.0 release
+## Step 3 — Push the v3.0.0 release tag
+
+The `v3.0.0` annotated tag has already been created locally. Push it:
 
 ```bash
-git tag -a v3.0.0 -m "AmeriMine v3.0.0 — first commercial-release cut"
 git push origin v3.0.0
 ```
+
+(If for any reason you need to re-create the tag:
+`git tag -d v3.0.0 && git tag -a v3.0.0 -m "AmeriMine v3.0.0 — first commercial-release cut"`)
 
 ---
 
