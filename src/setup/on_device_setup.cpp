@@ -398,34 +398,48 @@ void renderWalletErrorScreen(TFT_eSPI* tft, const char* attempted) {
 // Welcome screen + main entry
 // ============================================================
 
-void renderWelcome(TFT_eSPI* tft) {
+// Welcome screen now offers TWO setup paths so the buyer can pick whichever
+// suits them: type everything on the device's touch keyboard, or scan a QR
+// from their phone and finish on a phone browser via the captive portal.
+//
+// Returns true  -> user chose the on-device touch keyboard; renderWifiFlow /
+//                  renderWalletFlow run next.
+// Returns false -> user chose the phone/QR path; on_device_setup_run() exits
+//                  immediately, main.cpp falls through to wifi_manager_start()
+//                  which puts the device into AP mode and the existing
+//                  display_show_ap_config() draws the WiFi-credentials QR.
+bool renderWelcome(TFT_eSPI* tft) {
     tft->fillScreen(C_BG);
     drawHeader(tft, "Welcome to AmeriMine");
 
-    // Ameriuse brand mark — procedural draw via the public display API so the
-    // boot splash, this welcome screen, and the About screen all share one
-    // implementation.
+    // Brand mark — bitmap-rendered via the public display API.
     display_draw_amerimine_logo(tft, kScreenW / 2, 90, 80);
 
-    // Sub-heading
-    drawCenteredText(tft, "First-time setup",   158, C_DIM, 2);
-    drawCenteredText(tft, "Three quick steps:", 180, C_FG,  2);
+    // Prompt
+    drawCenteredText(tft, "Pick a setup method", 158, C_FG,  2);
 
-    // Numbered steps — centred so they fit in 240 px portrait without
-    // clipping. Previous layout used ML_DATUM at x=60 which pushed the long
-    // "Type BTC wallet address" past the right edge AND collided with the
-    // big "1." digit centred at screen midpoint.
-    tft->setTextDatum(MC_DATUM);
-    tft->setTextColor(C_ACCENT, C_BG);
-    tft->drawString("1.  Pick WiFi network",   kScreenW / 2, 210, 2);
-    tft->drawString("2.  Enter WiFi password", kScreenW / 2, 230, 2);
-    tft->drawString("3.  Enter BTC wallet",    kScreenW / 2, 250, 2);
+    // Two large tap targets. Generous hit zones (40 px tall each, full width
+    // minus margins) so neither button is hard to press.
+    constexpr int kBtnX  = 18;
+    constexpr int kBtnW  = 204;   // 240 - 2*18
+    constexpr int kBtnH  = 44;
+    constexpr int kBtn1Y = 182;
+    constexpr int kBtn2Y = 254;
 
-    drawButton(tft, 40, 275, 160, 38, "START SETUP", C_ACCENT);
+    drawButton(tft, kBtnX, kBtn1Y, kBtnW, kBtnH, "TOUCH KEYBOARD", C_ACCENT);
+    drawCenteredText(tft, "type on the device screen", kBtn1Y + kBtnH + 8,
+                     C_DIM, 1);
+
+    drawButton(tft, kBtnX, kBtn2Y, kBtnW, kBtnH, "PHONE / SCAN QR", C_HI);
+    drawCenteredText(tft, "scan with phone camera", kBtn2Y + kBtnH + 8,
+                     C_DIM, 1);
 
     while (true) {
         int x, y;
-        if (readTap(x, y) && y >= 275 && y <= 313) return;
+        if (readTap(x, y)) {
+            if (y >= kBtn1Y && y <= kBtn1Y + kBtnH) return true;   // touch
+            if (y >= kBtn2Y && y <= kBtn2Y + kBtnH) return false;  // phone
+        }
         delay(20);
     }
 }
@@ -546,7 +560,15 @@ bool on_device_setup_run(miner_config_t* config) {
     Keyboard kb;
     kb.begin(*tft);
 
-    renderWelcome(tft);
+    // renderWelcome returns false if the user chose the phone/QR path —
+    // in that case bail out without populating NVS and let main.cpp fall
+    // through to wifi_manager_start(), which puts the device in AP mode
+    // and draws the WiFi-credentials QR via display_show_ap_config().
+    if (!renderWelcome(tft)) {
+        Serial.println("[SETUP] User picked PHONE/QR path — deferring to AP mode");
+        return false;
+    }
+    Serial.println("[SETUP] User picked TOUCH KEYBOARD path");
 
     char chosenSsid[33] = {0};
     char chosenPass[65] = {0};
