@@ -1,0 +1,2 @@
+4a067530d5958b977c06191826e48ef7cb8b295ad6578887bfafccb8f56bc14c *firmware/v3.0.0/cyd-1usb_factory.bin
+975d3e5ee44c4a333c4a2f8ce471724efe0b697369c066cbe6447223d01644b4 *firmware/v3.0.0/cyd-1usb_firmware.bin

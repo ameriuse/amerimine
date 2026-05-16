@@ -93,13 +93,13 @@ git push origin v3.0.0
 3. **Release title**: `AmeriMine v3.0.0 — first commercial release`
 4. **Description**: paste the contents of `RELEASE_NOTES.md`.
 5. Attach build artifacts:
-   - `firmware/dev/cyd-1usb_factory.bin` → rename to `amerimine-v3.0.0-cyd-1usb_factory.bin`
-   - `firmware/dev/cyd-1usb_firmware.bin` → rename to `amerimine-v3.0.0-cyd-1usb_firmware.bin`
+   - `firmware/v3.0.0/cyd-1usb_factory.bin` → rename to `amerimine-v3.0.0-cyd-1usb_factory.bin`
+   - `firmware/v3.0.0/cyd-1usb_firmware.bin` → rename to `amerimine-v3.0.0-cyd-1usb_firmware.bin`
    - `LEGAL_NOTICES.txt` (so OEMs can grab it directly)
 6. Generate a SHA256SUMS file alongside the binaries (so customers can
    verify what you shipped them):
    ```bash
-   cd firmware/dev
+   cd firmware/v3.0.0
    sha256sum *.bin > ../../SHA256SUMS-v3.0.0.txt
    cd ../..
    ```

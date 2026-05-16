@@ -89,7 +89,7 @@ pio run -e esp32-2432s028-prod
 
 # Flash over USB
 esptool.py --chip esp32 --port COM3 --baud 921600 \
-  write_flash 0x0 firmware/dev/cyd-1usb_factory.bin
+  write_flash 0x0 firmware/v3.0.0/cyd-1usb_factory.bin
 
 # Flash over WiFi (OTA, once unit is on your network)
 pio run -e esp32-2432s028-prod -t upload \

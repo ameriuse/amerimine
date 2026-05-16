@@ -57,8 +57,18 @@ def get_memory_layout(esp_type):
     else:
         return {'bootloader': 0x1000, 'partitions': 0x8000, 'boot_app0': 0xE000, 'firmware': 0x10000}
 
+def normalize_version(value):
+    """Normalize PlatformIO define values such as \"v3.0.0\"."""
+    return str(value).replace('\\"', '').strip('"')
+
 def get_firmware_version():
-    """Get firmware version from git"""
+    """Get firmware version from the build flags, then git as a fallback."""
+    for item in env.get("CPPDEFINES", []):
+        if isinstance(item, tuple) and item[0] == "AUTO_VERSION":
+            return normalize_version(item[1])
+        if isinstance(item, str) and item.startswith("AUTO_VERSION="):
+            return normalize_version(item.split("=", 1)[1])
+
     try:
         result = subprocess.run(["git", "describe", "--tags", "--dirty"],
                               stdout=subprocess.PIPE, text=True,
@@ -79,6 +89,7 @@ def get_friendly_name(env_name):
     """
     friendly_names = {
         'esp32-2432s028': 'cyd-1usb',
+        'esp32-2432s028-prod': 'cyd-1usb',
         'esp32-2432s028-st7789': 'cyd-1usb-st7789',
         'esp32-2432s028-2usb': 'cyd-2usb',
         'esp32-s3-2432s028': 'freenove-s3',
