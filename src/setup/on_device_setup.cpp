@@ -398,48 +398,36 @@ void renderWalletErrorScreen(TFT_eSPI* tft, const char* attempted) {
 // Welcome screen + main entry
 // ============================================================
 
-// Welcome screen now offers TWO setup paths so the buyer can pick whichever
-// suits them: type everything on the device's touch keyboard, or scan a QR
-// from their phone and finish on a phone browser via the captive portal.
+// Welcome screen — single START SETUP button leading into the on-device
+// touch wizard. We tried a two-button welcome (touch vs phone/QR) in
+// commit f418cf2 but the QR path ended up confusing buyers and breaking
+// flow more than helping — reverted here. Phone/QR captive-portal setup
+// is still reachable via factory reset (boot-time long-press), but isn't
+// the primary path any more.
 //
-// Returns true  -> user chose the on-device touch keyboard; renderWifiFlow /
-//                  renderWalletFlow run next.
-// Returns false -> user chose the phone/QR path; on_device_setup_run() exits
-//                  immediately, main.cpp falls through to wifi_manager_start()
-//                  which puts the device into AP mode and the existing
-//                  display_show_ap_config() draws the WiFi-credentials QR.
+// Return value is kept as bool for ABI compatibility with the caller; it
+// is always true now (touch path).
 bool renderWelcome(TFT_eSPI* tft) {
     tft->fillScreen(C_BG);
     drawHeader(tft, "Welcome to AmeriMine");
 
     // Brand mark — bitmap-rendered via the public display API.
-    display_draw_amerimine_logo(tft, kScreenW / 2, 90, 80);
+    display_draw_amerimine_logo(tft, kScreenW / 2, 88, 80);
 
-    // Prompt
-    drawCenteredText(tft, "Pick a setup method", 158, C_FG,  2);
+    drawCenteredText(tft, "First-time setup",      164, C_DIM, 2);
+    drawCenteredText(tft, "Three quick steps:",    186, C_FG,  2);
 
-    // Two large tap targets. Generous hit zones (40 px tall each, full width
-    // minus margins) so neither button is hard to press.
-    constexpr int kBtnX  = 18;
-    constexpr int kBtnW  = 204;   // 240 - 2*18
-    constexpr int kBtnH  = 44;
-    constexpr int kBtn1Y = 182;
-    constexpr int kBtn2Y = 254;
+    tft->setTextDatum(MC_DATUM);
+    tft->setTextColor(C_ACCENT, C_BG);
+    tft->drawString("1.  Pick WiFi network",   kScreenW / 2, 214, 2);
+    tft->drawString("2.  Enter WiFi password", kScreenW / 2, 232, 2);
+    tft->drawString("3.  Enter BTC wallet",    kScreenW / 2, 250, 2);
 
-    drawButton(tft, kBtnX, kBtn1Y, kBtnW, kBtnH, "TOUCH KEYBOARD", C_ACCENT);
-    drawCenteredText(tft, "type on the device screen", kBtn1Y + kBtnH + 8,
-                     C_DIM, 1);
-
-    drawButton(tft, kBtnX, kBtn2Y, kBtnW, kBtnH, "PHONE / SCAN QR", C_HI);
-    drawCenteredText(tft, "scan with phone camera", kBtn2Y + kBtnH + 8,
-                     C_DIM, 1);
+    drawButton(tft, 40, 275, 160, 38, "START SETUP", C_ACCENT);
 
     while (true) {
         int x, y;
-        if (readTap(x, y)) {
-            if (y >= kBtn1Y && y <= kBtn1Y + kBtnH) return true;   // touch
-            if (y >= kBtn2Y && y <= kBtn2Y + kBtnH) return false;  // phone
-        }
+        if (readTap(x, y) && y >= 275 && y <= 313) return true;
         delay(20);
     }
 }
